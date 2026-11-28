@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Infinite Ripple — Moonlit Lake</title><desc id="desc">A moonlit lake framed by dark pines, distant mountains and a reflective shoreline.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#071627"/><stop offset=".55" stop-color="#193b54"/><stop offset="1" stop-color="#061421"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#193b54"/><stop offset="1" stop-color="#061421"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#d8f5ff" stop-opacity=".95"/><stop offset=".55" stop-color="#83cce8" stop-opacity=".3"/><stop offset="1" stop-color="#83cce8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8f5ff" stop-opacity=".02"/><stop offset=".7" stop-color="#d8f5ff" stop-opacity=".18"/><stop offset="1" stop-color="#d8f5ff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1110" cy="200" rx="340" ry="245" fill="#83cce8" opacity=".11" filter="url(#soft)"/>
+<circle cx="1170" cy="220" r="105" fill="#d9f5ff" opacity=".12"/><circle cx="1170" cy="220" r="66" fill="#edfaff" opacity=".12"/><path d="M0 550 L180 310 L340 530 L500 295 L670 545 L810 360 L980 550 L1160 315 L1320 545 L1450 380 L1600 540 L1600 720 L0 720Z" fill="#10273b"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#061421" opacity=".52"/>
+<path d="M0 580 Q250 520 460 585 T900 575 T1300 560 T1600 590 L1600 760 L0 760Z" fill="#092b3b"/><path d="M0 690 Q200 650 410 685 T830 680 T1260 675 T1600 680" stroke="#9ce8f0" stroke-width="6" opacity=".35" fill="none"/><g stroke="#7dcad8" fill="none" opacity=".35"><ellipse cx="1120" cy="650" rx="280" ry="28"/><ellipse cx="1120" cy="650" rx="210" ry="20"/><ellipse cx="1120" cy="650" rx="140" ry="12"/></g>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 740 Q190 650 380 745 L500 900 H0Z M1600 735 Q1430 650 1250 745 L1130 900 H1600Z" fill="#06121c"/><g fill="#071b26"><path d="M100 760 L135 510 L170 760Z"/><path d="M190 780 L235 555 L275 780Z"/><path d="M1370 780 L1415 520 L1460 780Z"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#d8f5ff" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M950 0 L1055 0 L750 710 L680 710Z" fill="url(#beam)"/>
+<path d="M1125 0 L1208 0 L1015 665 L965 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1110" cy="200" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1110" cy="200" r="34" fill="url(#glow)"/><circle cx="1110" cy="200" r="8" fill="#fff"/>
+<circle cx="1110" cy="200" r="19" stroke="#d8f5ff" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1088 218 Q1000 270 910 242 T785 278" stroke="#d8f5ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1088 218 Q1000 270 910 242 T785 278" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
