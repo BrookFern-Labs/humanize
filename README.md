@@ -74,7 +74,9 @@ The feature branch includes original SVG scene foundations for the global homepa
 ## Technology
 
 - React 19, TypeScript and Vite
-- PixiJS 8 for particle and gameplay rendering
+- Three.js for the cinematic 3D gameplay world
+- GSAP for camera easing, scene feedback and page transitions
+- PixiJS 8 for interactive relaxation environments
 - Renderer-independent TypeScript game rules
 - Pointer Events, touch controls and keyboard input
 - LocalStorage for progress, favourites, reading bookmarks and preferences
@@ -100,7 +102,7 @@ npm run lint
 
 This branch is the first platform-foundation milestone. It separates the global Humanize site from game-specific hubs and establishes the 40-level catalogue, ten Relax catalogue entries, story reader structure, ambient audio profiles, immersive page flows and scene-asset paths.
 
-The implementation is not yet a finished game release. Remaining production milestones include:
+The implementation is not yet a finished game release. The Lost Light gameplay renderer now uses a Three.js orthographic 3D scene with layered architecture, lit materials, crystals, gates, portals and atmospheric particles. GSAP animates camera follow, level entry and interaction feedback; reduced-motion settings bypass non-essential motion. Remaining production milestones include:
 
 - Run and fix TypeScript/build/CI verification.
 - Validate the 40 level layouts, puzzles, mechanics, progression and actual first-play durations through playtesting.
