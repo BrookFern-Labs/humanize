@@ -29,7 +29,8 @@ const starPositions = [
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [scene, setScene] = useState<RelaxScene>('bloom')
-  const [collected, setCollected] = useState(0)
+  const [collectedLights, setCollectedLights] = useState<number[]>([])
+  const collected = collectedLights.length
   const [breathing, setBreathing] = useState(false)
   const [soundOn, setSoundOn] = useState(false)
   const { progress, setProgress } = useProgress()
@@ -52,7 +53,7 @@ export default function App() {
   }
 
   const startAdventure = () => {
-    setCollected(0)
+    setCollectedLights([])
     setScreen('adventure')
   }
 
@@ -110,11 +111,11 @@ export default function App() {
       {screen === 'adventure' && <section className="play-view adventure-view">
         <button className="back-link" onClick={() => setScreen('home')}>← Back to home</button>
         <div className="adventure-layout">
-          <div className="story-copy"><p className="eyebrow">A HUMANIZE STORY · {level.chapter}</p><h2>{level.title.split(' ')[0]}<br /><em>{level.title.split(' ').slice(1).join(' ')}</em></h2><p className="story-description">{level.description}</p><p className="story-objective">{level.objective}</p><div className="collect-progress"><div className="collect-meta"><span>LIGHTS FOUND</span><b>{collected} / 5</b></div><div className="progress-track"><span style={{ width: `${Math.min(collected / 5 * 100, 100)}%` }} /></div></div>{levelComplete ? <button className="button button-primary" onClick={finishLevel}>Complete chapter <span>↗</span></button> : <p className="hint-copy">Tap the glowing lights in the scene to collect them.</p>}</div>
+          <div className="story-copy"><p className="eyebrow">A HUMANIZE STORY · {level.chapter}</p><h2>{level.title.split(' ')[0]}<br /><em>{level.title.split(' ').slice(1).join(' ')}</em></h2><p className="story-description">{level.description}</p><p className="story-objective">{level.objective}</p><div className="collect-progress"><div className="collect-meta"><span>LIGHTS FOUND</span><b>{collected} / 5</b></div><div className="progress-track"><span style={{ width: `${Math.min(collected / 5 * 100, 100)}%` }} /></div></div>{levelComplete ? <button className="button button-primary" onClick={finishLevel} disabled={progress.completedLevels.includes(level.id)}>{progress.completedLevels.includes(level.id) ? 'Chapter saved ✓' : 'Complete chapter'} <span>↗</span></button> : <p className="hint-copy">Tap the glowing lights in the scene to collect them.</p>}</div>
           <div className={`adventure-stage ${levelComplete ? 'level-complete' : ''}`}>
             <ParticleCanvas />
             <div className="story-beat" aria-live="polite">{storyBeats[collected]}</div>
-            <div className="stage-stars" aria-label="Collectible lights">{starPositions.map((position, index) => <button key={index} style={position} className={index < collected ? 'star collected' : 'star'} onClick={() => setCollected((value) => Math.min(5, value + (index >= value ? 1 : 0)))} disabled={index < collected} aria-label={index < collected ? 'Light collected' : `Collect light ${index + 1}`}><span>✦</span></button>)}</div>
+            <div className="stage-stars" aria-label="Collectible lights">{starPositions.map((position, index) => <button key={index} style={position} className={collectedLights.includes(index) ? 'star collected' : 'star'} onClick={() => setCollectedLights((current) => current.includes(index) ? current : [...current, index])} disabled={collectedLights.includes(index)} aria-label={collectedLights.includes(index) ? 'Light collected' : `Collect light ${index + 1}`}><span>✦</span></button>)}</div>
             <div className="stage-footer"><span>THE QUIET ROOM</span><span>{levelComplete ? 'THE LIGHT IS BACK' : 'FIND THE LITTLE LIGHTS'}</span></div>
             {levelComplete && <div className="completion-note"><span>✧</span><b>A little light, found.</b><small>You made room for something good.</small></div>}
           </div>
