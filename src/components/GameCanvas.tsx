@@ -2,22 +2,26 @@ import { useEffect, useRef } from 'react'
 import { Application, Container, Graphics } from 'pixi.js'
 import { calculateRewards, createGameState, getExitReady, getObjectiveStatus, stepGame, type GameInput, type GameState, VIEW_HEIGHT, VIEW_WIDTH } from '../game/gameEngine'
 import type { LevelDef } from '../game/levelCatalog'
+import { playEffect } from '../game/audio'
 
 interface Props {
   level: LevelDef
   input: GameInput
   paused: boolean
+  soundEffects: boolean
   onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean; objective:string }) => void
   onComplete: (rewards:ReturnType<typeof calculateRewards>) => void
 }
 
 type Dot = { x:number; y:number; r:number; alpha:number; phase:number }
 
-export default function GameCanvas({ level,input,paused,onUpdate,onComplete }:Props) {
+export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,onComplete }:Props) {
   const hostRef=useRef<HTMLDivElement>(null)
   const inputRef=useRef(input)
   const pausedRef=useRef(paused)
+  const soundRef=useRef(soundEffects)
   pausedRef.current=paused
+  soundRef.current=soundEffects
   const callbacks=useRef({onUpdate,onComplete})
   inputRef.current=input
   callbacks.current={onUpdate,onComplete}
@@ -251,7 +255,10 @@ export default function GameCanvas({ level,input,paused,onUpdate,onComplete }:Pr
         pulseLatch=currentInput.pulse
         gravityLatch=currentInput.gravity
         const events=stepGame(level,state,{...currentInput,action,pulse,gravity},dt)
+        if(events.collectedIndex!==undefined&&soundRef.current)playEffect('collect')
+        if(events.died&&soundRef.current)playEffect('recover')
         if(events.completed){
+          if(soundRef.current)playEffect('complete')
           callbacks.current.onComplete(calculateRewards(state))
         }
         updateClock+=dt
