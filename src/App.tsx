@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { gsap } from 'gsap'
 import GameCanvas from './components/GameCanvas'
 import RelaxCanvas, { type RelaxExperience } from './components/RelaxCanvas'
 import { GAME_RECORD, RELAX_ENVIRONMENTS } from './content/platform'
@@ -41,6 +42,13 @@ export default function App(){
   const [isCoarsePointer,setIsCoarsePointer]=useState(false)
   const [mobileMenu,setMobileMenu]=useState(false)
   const {progress,setProgress}=useProgress()
+
+  useEffect(()=>{
+    const activeMain=document.querySelector<HTMLElement>('.humanize-app main')
+    if(!activeMain||reducedMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    gsap.fromTo(activeMain,{autoAlpha:0,y:18,filter:'blur(5px)'},{autoAlpha:1,y:0,filter:'blur(0px)',duration:.56,ease:'power3.out',clearProps:'filter'})
+    return ()=>gsap.killTweensOf(activeMain)
+  },[page,reducedMotion])
 
   const selectedWorld=WORLDS.find(w=>w.id===selectedWorldId)??WORLDS[0]
   const selectedLevel=getLevel(selectedLevelId)??LEVELS[0]
@@ -268,7 +276,7 @@ export default function App(){
       <div className="immersive-game-top"><button onClick={()=>{setPaused(true);setGameInput(EMPTY_INPUT)}}>Ⅱ <span>PAUSE</span></button><div><span>{selectedWorld.name.toUpperCase()} · LEVEL {String(playingLevel.number).padStart(2,'0')}{gameInfo.areaName?' · '+gameInfo.areaName.toUpperCase():''}</span><b>{playingLevel.title}</b></div><span>✧ {gameInfo.collected}/{playingLevel.fragments.length}</span></div>
       <div className="immersive-objective">{gameInfo.objective||playingLevel.objective}</div>
       <div className="game-stage-shell" style={{backgroundImage:"linear-gradient(rgba(4,15,23,.23),rgba(4,15,23,.46)),url('"+WORLD_ART[playingLevel.worldId]+"')"}}>
-        <GameCanvas key={playingLevel.id+'-'+revision} level={playingLevel} input={gameInput} paused={paused} soundEffects={effectsOn} onUpdate={setGameInfo} onComplete={completeLevel}/>
+        <GameCanvas key={playingLevel.id+'-'+revision} level={playingLevel} input={gameInput} paused={paused} soundEffects={effectsOn} reducedMotion={reducedMotion} onUpdate={setGameInfo} onComplete={completeLevel}/>
         {rewards&&<div className="game-result-overlay"><div className="game-result-card"><span className="eyebrow">A WORLD REMEMBERS</span><h2>{playingLevel.title}</h2><p>{playingLevel.after}</p><Stars count={rewards.total}/><b>+{rewards.total} light fragments</b><button className="button button-primary" onClick={()=>void claimRewards()}>Continue journey →</button><button className="quiet-button" onClick={restartLevel}>Replay level</button></div></div>}
         {paused&&!rewards&&<div className="game-pause-overlay"><div className="game-pause-card"><p className="eyebrow">TAKE YOUR TIME</p><h2>Paused.</h2><p>Your light is safe. Come back when you're ready.</p><button className="button button-primary" onClick={()=>setPaused(false)}>Resume</button><button className="quiet-button" onClick={restartLevel}>Restart level</button><button className="quiet-button" onClick={()=>{setPage('levels');setPlayingLevelId(null);setPaused(false);void leaveImmersive()}}>Return to level map</button></div></div>}
       </div>
