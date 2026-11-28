@@ -28,7 +28,7 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
   const motionRef=useRef(reducedMotion)
   pausedRef.current=paused
   soundRef.current=soundEffects
-  motionRef.current=reducedMotion
+  motionRef.current=reducedMotion||(typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const callbacks=useRef({onUpdate,onComplete})
   inputRef.current=input
   callbacks.current={onUpdate,onComplete}
@@ -53,6 +53,10 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
     let pulseLatch=false
     let gravityLatch=false
     const keys=new Set<string>()
+    const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)')
+    const syncMotionPreference=()=>{motionRef.current=reducedMotion||motionQuery.matches}
+    motionQuery.addEventListener('change',syncMotionPreference)
+    syncMotionPreference()
     const state:GameState=createGameState(level)
     const worldWidth=getWorldWidth(level)
     const theme=levelTheme(level.worldId)
@@ -297,7 +301,7 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
     worldRoot.add(playerGroup)
     const playerLight=new THREE.PointLight(theme.glow,2.8,210,2)
     playerGroup.add(playerLight)
-    if(!reducedMotion)gsap.fromTo(playerGroup.scale,{x:.2,y:.2,z:.2},{x:1,y:1,z:1,duration:.8,ease:'back.out(1.8)'})
+    if(!motionRef.current)gsap.fromTo(playerGroup.scale,{x:.2,y:.2,z:.2},{x:1,y:1,z:1,duration:.8,ease:'back.out(1.8)'})
     const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(22,32),basic(0x020711,.4))
     contactShadow.scale.set(1.6,.42,1)
     contactShadow.position.set(state.player.x,worldY(558),78)
@@ -567,6 +571,7 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
       disposed=true
       cancelAnimationFrame(frameId)
       observer.disconnect()
+      motionQuery.removeEventListener('change',syncMotionPreference)
       host.removeEventListener('pointerdown',pointerDownHandler)
       host.removeEventListener('pointermove',pointerMoveHandler)
       host.removeEventListener('pointerup',pointerUpHandler)
