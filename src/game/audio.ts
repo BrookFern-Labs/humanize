@@ -97,3 +97,76 @@ export function playEffect(effect: Effect) {
   })
   window.setTimeout(() => master.disconnect(), durations[effect] * 1000 + 80)
 }
+
+
+export function startAdaptiveSoundscape(scene: string) {
+  const audio = getContext()
+  if (!audio) return () => undefined
+  const profiles: Record<string, number[]> = {
+    home: [98, 146.83, 196],
+    awakening: [110, 164.81, 220],
+    forest: [82.41, 123.47, 185],
+    deep: [65.41, 98, 146.83],
+    beyond: [73.42, 110, 164.81],
+    'particle-pop': [196, 293.66, 392],
+    'magnetic-field': [73.42, 110, 146.83],
+    'liquid-touch': [98, 146.83, 196],
+    'particle-flow': [110, 164.81, 220],
+    'infinite-ripple': [82.41, 123.47, 164.81],
+    'gravity-playground': [65.41, 98, 130.81],
+    universe: [55, 82.41, 123.47],
+    bloom: [130.81, 196, 261.63],
+    'aurora-drift': [92.5, 138.59, 207.65],
+    'resonance-garden': [146.83, 220, 293.66],
+  }
+  const frequencies = profiles[scene] ?? profiles.home
+  const master = audio.createGain()
+  master.gain.setValueAtTime(0.0001, audio.currentTime)
+  master.gain.exponentialRampToValueAtTime(0.022, audio.currentTime + 2.5)
+  master.connect(audio.destination)
+  const filter = audio.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.value = scene === 'deep' || scene === 'universe' ? 360 : 680
+  filter.Q.value = 0.35
+  filter.connect(master)
+  const oscillators: OscillatorNode[] = []
+  const gains: GainNode[] = []
+  frequencies.forEach((frequency, index) => {
+    const oscillator = audio.createOscillator()
+    const gain = audio.createGain()
+    oscillator.type = index === 0 ? 'sine' : 'triangle'
+    oscillator.frequency.value = frequency
+    oscillator.detune.value = index === 1 ? -3 : index === 2 ? 4 : 0
+    gain.gain.value = [0.34, 0.17, 0.08][index]
+    oscillator.connect(gain)
+    gain.connect(filter)
+    oscillator.start()
+    oscillators.push(oscillator)
+    gains.push(gain)
+  })
+  const lfo = audio.createOscillator()
+  const lfoGain = audio.createGain()
+  lfo.type = 'sine'
+  lfo.frequency.value = scene === 'liquid-touch' || scene === 'deep' ? 0.075 : 0.035
+  lfoGain.gain.value = 55
+  lfo.connect(lfoGain)
+  lfoGain.connect(filter.frequency)
+  lfo.start()
+  let stopped = false
+  return () => {
+    if (stopped) return
+    stopped = true
+    const now = audio.currentTime
+    master.gain.cancelScheduledValues(now)
+    master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), now)
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 0.8)
+    window.setTimeout(() => {
+      oscillators.forEach(oscillator => { try { oscillator.stop() } catch { /* already stopped */ } })
+      try { lfo.stop() } catch { /* already stopped */ }
+      gains.forEach(gain => gain.disconnect())
+      lfoGain.disconnect()
+      filter.disconnect()
+      master.disconnect()
+    }, 900)
+  }
+}
