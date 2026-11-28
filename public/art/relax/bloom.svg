@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Bloom — The Hidden Garden</title><desc id="desc">An overgrown botanical sanctuary with broad leaves, mushrooms, flowers and tiny glowing insects.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#0a201b"/><stop offset=".55" stop-color="#1b4c38"/><stop offset="1" stop-color="#081a15"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4c38"/><stop offset="1" stop-color="#081a15"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#d6ffd5" stop-opacity=".95"/><stop offset=".55" stop-color="#9ad88e" stop-opacity=".3"/><stop offset="1" stop-color="#9ad88e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6ffd5" stop-opacity=".02"/><stop offset=".7" stop-color="#d6ffd5" stop-opacity=".18"/><stop offset="1" stop-color="#d6ffd5" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1110" cy="340" rx="340" ry="245" fill="#9ad88e" opacity=".11" filter="url(#soft)"/>
+<g fill="#123a2b"><path d="M100 650 Q50 280 210 80 Q390 260 315 650Z"/><path d="M1280 650 Q1220 260 1390 60 Q1560 280 1500 650Z"/></g><path d="M0 520 Q210 270 420 450 T850 415 T1240 430 T1600 390 L1600 700 L0 700Z" fill="#194632"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#081a15" opacity=".52"/>
+<path d="M0 660 Q260 540 460 650 T860 625 T1280 630 T1600 600 L1600 800 L0 800Z" fill="#0e3828"/><g fill="#2f7048"><path d="M280 620 Q140 480 210 420 Q330 465 280 620Z"/><path d="M340 630 Q360 460 470 425 Q500 540 340 630Z"/><path d="M1260 620 Q1150 470 1220 410 Q1330 455 1260 620Z"/><path d="M1320 620 Q1350 470 1450 450 Q1460 565 1320 620Z"/></g>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 780 Q240 680 450 775 T860 760 T1300 765 T1600 745 L1600 900 L0 900Z" fill="#07180f"/><g fill="#a2e3a5"><path d="M170 780 Q90 660 180 610 Q280 675 170 780Z"/><path d="M250 790 Q235 655 330 625 Q375 730 250 790Z"/><path d="M1380 790 Q1300 660 1390 610 Q1480 685 1380 790Z"/><circle cx="720" cy="710" r="15"/><circle cx="770" cy="735" r="9"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#d6ffd5" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M950 0 L1055 0 L750 710 L680 710Z" fill="url(#beam)"/>
+<path d="M1125 0 L1208 0 L1015 665 L965 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1110" cy="340" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1110" cy="340" r="34" fill="url(#glow)"/><circle cx="1110" cy="340" r="8" fill="#fff"/>
+<circle cx="1110" cy="340" r="19" stroke="#d6ffd5" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1088 358 Q1000 410 910 382 T785 418" stroke="#d6ffd5" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1088 358 Q1000 410 910 382 T785 418" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
