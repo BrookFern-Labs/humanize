@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { Application, Container, Graphics } from 'pixi.js'
+import { playEffect } from '../game/audio'
 
 export type RelaxExperience = 'particle-pop'|'magnetic-field'|'liquid-touch'|'particle-flow'|'infinite-ripple'|'gravity-playground'|'universe'|'bloom'
 
-interface Props { experience:RelaxExperience; density:number; onCanvasReady?:(canvas:HTMLCanvasElement)=>void }
+interface Props { experience:RelaxExperience; density:number; soundEffects:boolean; onCanvasReady?:(canvas:HTMLCanvasElement|null)=>void }
 
 type Dot={graphic:Graphics;x:number;y:number;vx:number;vy:number;homeX:number;homeY:number;phase:number;size:number}
 type Ripple={x:number;y:number;radius:number;life:number;maxLife:number}
@@ -19,10 +20,12 @@ const palettes:Record<RelaxExperience,{background:number;particle:number;accent:
   bloom:{background:0x131923,particle:0xc5ebc9,accent:0xf6c7e0},
 }
 
-export default function RelaxCanvas({experience,density,onCanvasReady}:Props){
+export default function RelaxCanvas({experience,density,soundEffects,onCanvasReady}:Props){
   const hostRef=useRef<HTMLDivElement>(null)
   const readyRef=useRef(onCanvasReady)
+  const soundRef=useRef(soundEffects)
   readyRef.current=onCanvasReady
+  soundRef.current=soundEffects
   useEffect(()=>{
     const host=hostRef.current
     if(!host)return
@@ -74,6 +77,7 @@ export default function RelaxCanvas({experience,density,onCanvasReady}:Props){
       const down=(event:PointerEvent)=>{
         move(event)
         pointer.down=true
+        if(soundRef.current)playEffect('tap')
         try{host.setPointerCapture(event.pointerId)}catch{}
         ripples.push({x:pointer.x,y:pointer.y,radius:3,life:1.4,maxLife:1.4})
       }
@@ -209,7 +213,7 @@ export default function RelaxCanvas({experience,density,onCanvasReady}:Props){
     return ()=>{
       disposed=true
       cleanup?.()
-      readyRef.current?.(null as unknown as HTMLCanvasElement)
+      readyRef.current?.(null)
       app?.destroy(true,{children:true})
     }
   },[experience,density])
