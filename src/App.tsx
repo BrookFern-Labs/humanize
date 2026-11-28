@@ -390,7 +390,7 @@ export default function App(){
             </div>
             <div className="comic-page-footer"><span>HUMANIZE COMICS</span><b>{String(comicPage+1).padStart(2,'0')}</b><span>THE LOST LIGHT</span></div>
           </div>
-          <div className="comic-navigation">
+          <div className="comic-navigation" aria-label="Comic page navigation">
             <button className="comic-nav-button" disabled={chapterIndex===0&&comicPage===0} onClick={()=>comicPage>0?moveComicPage(-1):changeComicIssue(-1)}>← PREVIOUS</button>
             <div className="comic-page-dots" aria-label={'Page '+(comicPage+1)+' of '+comicPageCount}>{Array.from({length:comicPageCount},(_,index)=><button key={index} aria-label={'Go to page '+(index+1)} className={comicPage===index?'active':''} onClick={()=>setComicPage(index)}/>)}</div>
             <span className="comic-page-counter">{comicPage+1} / {comicPageCount}</span>
@@ -411,7 +411,7 @@ export default function App(){
           <button className="comic-details-continue" onClick={()=>comicPage<comicPageCount-1?moveComicPage(1):changeComicIssue(1)}>Continue Reading <span>›</span></button>
           <div className="comic-page-thumbnails">
             <h3>Chapter Pages</h3>
-            <div>{Array.from({length:Math.min(6,comicPageCount)},(_,pageIndex)=>{
+            <div>{Array.from({length:comicPageCount},(_,pageIndex)=>{
               const thumbBlock=selectedChapter.blocks[pageIndex*comicPanelsPerPage]
               const thumbArt=thumbBlock?.type==='scene'?thumbBlock.image:comicBackdrop
               return <button key={pageIndex} className={comicPage===pageIndex?'active':''} onClick={()=>setComicPage(pageIndex)}>
