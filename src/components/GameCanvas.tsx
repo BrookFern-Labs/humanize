@@ -1,0 +1,230 @@
+import { useEffect, useRef } from 'react'
+import { Application, Container, Graphics } from 'pixi.js'
+import { calculateRewards, createGameState, getExitReady, stepGame, type GameInput, type GameState, VIEW_HEIGHT, VIEW_WIDTH } from '../game/gameEngine'
+import type { LevelDef } from '../game/levelCatalog'
+
+interface Props {
+  level: LevelDef
+  input: GameInput
+  onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean }) => void
+  onComplete: (rewards:ReturnType<typeof calculateRewards>) => void
+}
+
+type Dot = { x:number; y:number; r:number; alpha:number; phase:number }
+
+export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
+  const hostRef=useRef<HTMLDivElement>(null)
+  const inputRef=useRef(input)
+  const callbacks=useRef({onUpdate,onComplete})
+  inputRef.current=input
+  callbacks.current={onUpdate,onComplete}
+
+  useEffect(()=>{
+    const host=hostRef.current
+    if(!host)return
+    let disposed=false
+    let app:Application|undefined
+    let lastUpdate=0
+    let updateClock=0
+    let actionLatch=false
+    let pulseLatch=false
+    let gravityLatch=false
+    const state:GameState=createGameState(level)
+    const dots:Dot[]=Array.from({length:150},(_,i)=>({
+      x:(i*127.13%997)/997*VIEW_WIDTH,
+      y:(i*71.37%991)/991*VIEW_HEIGHT,
+      r:0.6+(i%5)*0.28,
+      alpha:0.12+(i%7)*0.035,
+      phase:i*0.7,
+    }))
+
+    const setup=async()=>{
+      app=new Application()
+      await app.init({
+        backgroundAlpha:0,
+        antialias:true,
+        resolution:Math.min(window.devicePixelRatio||1,2),
+        autoDensity:true,
+        resizeTo:host,
+      })
+      if(disposed){app.destroy(true);return}
+      host.appendChild(app.canvas)
+      app.canvas.setAttribute('aria-hidden','true')
+
+      const viewport=new Container()
+      const backdrop=new Graphics()
+      const environment=new Graphics()
+      const trail=new Graphics()
+      const platforms=new Graphics()
+      const hazards=new Graphics()
+      const switchGraphics=new Graphics()
+      const fragmentGraphics=new Graphics()
+      const portalGraphics=new Graphics()
+      const playerGraphics=new Graphics()
+      const effectGraphics=new Graphics()
+      viewport.addChild(backdrop,environment,trail,platforms,hazards,switchGraphics,fragmentGraphics,portalGraphics,effectGraphics,playerGraphics)
+      app.stage.addChild(viewport)
+
+      const resize=()=>{
+        const scale=Math.min(host.clientWidth/VIEW_WIDTH,host.clientHeight/VIEW_HEIGHT)
+        viewport.scale.set(scale)
+        viewport.position.set((host.clientWidth-VIEW_WIDTH*scale)/2,(host.clientHeight-VIEW_HEIGHT*scale)/2)
+      }
+      const observer=new ResizeObserver(resize)
+      observer.observe(host)
+      resize()
+
+      const draw=()=>{
+        const t=state.elapsed
+        backdrop.clear()
+        backdrop.rect(0,0,VIEW_WIDTH,VIEW_HEIGHT).fill({color:0x07111e,alpha:0.96})
+        backdrop.circle(480,275,280).fill({color:levelTheme(level.worldId).glow,alpha:0.055})
+        backdrop.circle(480,280,170).fill({color:levelTheme(level.worldId).accent,alpha:0.035})
+        for(const dot of dots){
+          const alpha=dot.alpha*(0.65+Math.sin(t*0.55+dot.phase)*0.3)
+          backdrop.circle(dot.x+Math.sin(t*0.18+dot.phase)*3,dot.y+Math.cos(t*0.15+dot.phase)*3,dot.r).fill({color:levelTheme(level.worldId).glow,alpha})
+        }
+
+        environment.clear()
+        environment.rect(0,565,VIEW_WIDTH,35).fill({color:levelTheme(level.worldId).deep,alpha:0.98})
+        environment.rect(0,565,VIEW_WIDTH,2).fill({color:levelTheme(level.worldId).accent,alpha:0.5})
+        for(let i=0;i<12;i++){
+          const x=i*86+Math.sin(t*.24+i)*8
+          environment.moveTo(x,565).lineTo(x+25,VIEW_HEIGHT).stroke({color:levelTheme(level.worldId).accent,alpha:.08,width:1})
+        }
+        if(level.current>0){
+          for(let i=0;i<3;i++){
+            const x=235+i*255
+            const y=235+(i%2)*145
+            environment.circle(x,y,130).stroke({color:levelTheme(level.worldId).accent,alpha:.11,width:1})
+            environment.circle(x,y,90).stroke({color:levelTheme(level.worldId).accent,alpha:.08,width:1})
+            environment.arc(x,y,96,t*.45+i,t*.45+i+Math.PI*1.25).stroke({color:levelTheme(level.worldId).glow,alpha:.23,width:2})
+          }
+        }
+
+        trail.clear()
+        if(state.trail.length>1){
+          trail.moveTo(state.trail[0].x,state.trail[0].y)
+          for(let i=1;i<state.trail.length;i++)trail.lineTo(state.trail[i].x,state.trail[i].y)
+          trail.stroke({color:levelTheme(level.worldId).glow,alpha:.25,width:2})
+        }
+
+        platforms.clear()
+        for(const platform of state.platformRects){
+          platforms.roundRect(platform.x,platform.y,platform.w,platform.h,6).fill({color:levelTheme(level.worldId).platform,alpha:.93})
+          platforms.roundRect(platform.x,platform.y,platform.w,4,3).fill({color:levelTheme(level.worldId).glow,alpha:.48})
+          platforms.roundRect(platform.x+4,platform.y+platform.h-3,Math.max(0,platform.w-8),2,1).fill({color:0x07111e,alpha:.26})
+        }
+        if(level.mechanic==='bridge'&&!state.bridgeActive){
+          platforms.moveTo(270,535).lineTo(660,535).stroke({color:levelTheme(level.worldId).accent,alpha:.17,width:2})
+          for(let i=0;i<7;i++)platforms.circle(285+i*56,535,2).fill({color:levelTheme(level.worldId).glow,alpha:.24})
+        }
+
+        hazards.clear()
+        for(const hazard of level.hazards){
+          hazards.moveTo(hazard.x,hazard.y+hazard.h)
+          hazards.lineTo(hazard.x+hazard.w*.2,hazard.y)
+          hazards.lineTo(hazard.x+hazard.w*.4,hazard.y+hazard.h)
+          hazards.lineTo(hazard.x+hazard.w*.6,hazard.y)
+          hazards.lineTo(hazard.x+hazard.w*.8,hazard.y+hazard.h)
+          hazards.lineTo(hazard.x+hazard.w,hazard.y)
+          hazards.lineTo(hazard.x+hazard.w,hazard.y+hazard.h)
+          hazards.closePath().fill({color:0x9c617a,alpha:.82}).stroke({color:0xe4a9c0,alpha:.38,width:1})
+        }
+
+        switchGraphics.clear()
+        level.switches.forEach((node,index)=>{
+          const active=state.switches[index]
+          switchGraphics.circle(node.x,node.y,active?20:17).fill({color:levelTheme(level.worldId).accent,alpha:active?.22:.08})
+          switchGraphics.circle(node.x,node.y,active?12:10).stroke({color:active?0xd9ffe6:levelTheme(level.worldId).accent,alpha:active?.95:.55,width:2})
+          switchGraphics.circle(node.x,node.y,active?4:3).fill({color:active?0xffffff:levelTheme(level.worldId).glow,alpha:.9})
+        })
+
+        fragmentGraphics.clear()
+        level.fragments.forEach((fragment,index)=>{
+          if(state.collected[index]||!state.revealed[index])return
+          const pulse=1+Math.sin(t*3.1+index)*.13
+          const color=fragment.kind==='challenge'?0xffdf9c:fragment.kind==='hidden'?0xd4ffcf:levelTheme(level.worldId).glow
+          fragmentGraphics.circle(fragment.x,fragment.y,14*pulse).fill({color,alpha:.1})
+          fragmentGraphics.moveTo(fragment.x,fragment.y-8*pulse).lineTo(fragment.x+7*pulse,fragment.y).lineTo(fragment.x,fragment.y+8*pulse).lineTo(fragment.x-7*pulse,fragment.y).closePath().fill({color,alpha:.95})
+          fragmentGraphics.circle(fragment.x,fragment.y,2).fill({color:0xffffff,alpha:1})
+        })
+
+        portalGraphics.clear()
+        const portalReady=getExitReady(level,state)
+        portalGraphics.circle(level.exit.x,level.exit.y,32+Math.sin(t*2)*3).stroke({color:levelTheme(level.worldId).accent,alpha:portalReady?.9:.2,width:2})
+        portalGraphics.circle(level.exit.x,level.exit.y,22).stroke({color:levelTheme(level.worldId).glow,alpha:portalReady?.62:.14,width:1})
+        portalGraphics.circle(level.exit.x,level.exit.y,13).fill({color:levelTheme(level.worldId).glow,alpha:portalReady?.28:.05})
+        if(portalReady){
+          portalGraphics.arc(level.exit.x,level.exit.y,39,t*1.2,t*1.2+Math.PI*1.6).stroke({color:levelTheme(level.worldId).glow,alpha:.5,width:2})
+        }
+
+        effectGraphics.clear()
+        if(state.pulseFlash>0){
+          const radius=(1-state.pulseFlash/.45)*230
+          effectGraphics.circle(state.player.x,state.player.y,radius).stroke({color:levelTheme(level.worldId).glow,alpha:state.pulseFlash/.45*.45,width:3})
+        }
+        if(state.shieldTimer>0){
+          effectGraphics.circle(state.player.x,state.player.y,29+Math.sin(t*16)*2).stroke({color:0xc8edff,alpha:.8,width:2})
+        }
+        if(state.energy>0){
+          effectGraphics.circle(state.player.x,state.player.y,33+state.energy*.22).stroke({color:levelTheme(level.worldId).glow,alpha:.18+state.energy/150,width:2})
+        }
+
+        playerGraphics.clear()
+        const p=state.player
+        playerGraphics.circle(p.x,p.y,31).fill({color:levelTheme(level.worldId).glow,alpha:.09+Math.sin(t*4)*.025})
+        playerGraphics.circle(p.x,p.y,20).fill({color:levelTheme(level.worldId).glow,alpha:.1})
+        playerGraphics.circle(p.x,p.y,12).stroke({color:levelTheme(level.worldId).glow,alpha:.9,width:2})
+        playerGraphics.circle(p.x,p.y,6).fill({color:0xffffff,alpha:1})
+        playerGraphics.circle(p.x+p.facing*4,p.y-3,1.8).fill({color:levelTheme(level.worldId).accent,alpha:1})
+      }
+
+      app.ticker.add((ticker)=>{
+        const dt=Math.min(ticker.deltaTime/60,.035)
+        const currentInput={...inputRef.current}
+        const action=currentInput.action&&!actionLatch
+        const pulse=currentInput.pulse&&!pulseLatch
+        const gravity=currentInput.gravity&&!gravityLatch
+        actionLatch=currentInput.action
+        pulseLatch=currentInput.pulse
+        gravityLatch=currentInput.gravity
+        const events=stepGame(level,state,{...currentInput,action,pulse,gravity},dt)
+        if(events.completed){
+          callbacks.current.onComplete(calculateRewards(state))
+        }
+        updateClock+=dt
+        if(updateClock>.08){
+          callbacks.current.onUpdate({
+            collected:state.collected.filter(Boolean).length,
+            deaths:state.deaths,
+            energy:Math.round(state.energy),
+            notice:state.noticeTime>0?state.notice:'',
+            exitReady:getExitReady(level,state),
+          })
+          updateClock=0
+        }
+        draw()
+      })
+      return ()=>observer.disconnect()
+    }
+    let cleanup:(()=>void)|undefined
+    void setup().then(value=>{cleanup=value})
+    return ()=>{
+      disposed=true
+      cleanup?.()
+      app?.destroy(true,{children:true})
+    }
+  },[level])
+
+  return <div ref={hostRef} className="pixi-game-world" />
+}
+
+function levelTheme(worldId:string){
+  switch(worldId){
+    case 'forest':return {sky:0x10251f,deep:0x07140f,glow:0xb8f0bd,platform:0x426d57,accent:0x83c99b}
+    case 'deep':return {sky:0x0b283b,deep:0x061522,glow:0xa8efff,platform:0x397f97,accent:0x63c8da}
+    case 'beyond':return {sky:0x1d1736,deep:0x0b0a1b,glow:0xe3d5ff,platform:0x61558d,accent:0xb7a1ef}
+    default:return {sky:0x101b2d,deep:0x080e1b,glow:0xc8e9ff,platform:0x40536f,accent:0x81bce7}
+  }
+}
