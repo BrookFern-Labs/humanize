@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">A New Beginning — The shape of everything</title><desc id="desc">Floating celestial ruins, distant planets, fractured architecture and a vast indigo sky.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#0b1029"/><stop offset=".55" stop-color="#282454"/><stop offset="1" stop-color="#0a0d20"/></linearGradient>
+ <linearGradient id="stone" x1="0" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#657581"/><stop offset=".45" stop-color="#344958"/><stop offset="1" stop-color="#142938"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#282454"/><stop offset="1" stop-color="#0a0d20"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".22" stop-color="#e1d5ff" stop-opacity=".95"/><stop offset=".55" stop-color="#9988eb" stop-opacity=".3"/><stop offset="1" stop-color="#9988eb" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e1d5ff" stop-opacity=".02"/><stop offset=".7" stop-color="#e1d5ff" stop-opacity=".18"/><stop offset="1" stop-color="#e1d5ff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter><filter id="mist"><feGaussianBlur stdDeviation="9"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1110" cy="290" rx="340" ry="245" fill="#9988eb" opacity=".11" filter="url(#soft)"/>
+<circle cx="1280" cy="170" r="140" fill="#7668b7" opacity=".13"/><circle cx="1280" cy="170" r="76" fill="#c9baff" opacity=".08"/><path d="M0 520 L140 370 L300 480 L430 300 L575 470 L720 330 L880 485 L1030 290 L1180 450 L1360 300 L1600 470 L1600 700 L0 700Z" fill="#171b42"/><path d="M0 600 L160 470 L300 560 L465 405 L620 570 L780 410 L930 575 L1100 400 L1270 550 L1440 405 L1600 540 L1600 760 L0 760Z" fill="#101630"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#0a0d20" opacity=".52"/>
+<g fill="#30315f" stroke="#948bd4" stroke-width="4" stroke-opacity=".4"><path d="M180 610 L240 420 L330 365 L420 420 L470 610Z"/><path d="M950 610 L1020 380 L1110 320 L1200 380 L1260 610Z"/><path d="M560 580 L610 450 L690 410 L770 450 L820 580Z"/></g><g fill="none" stroke="#b6a8f4" stroke-width="3" opacity=".45"><ellipse cx="770" cy="270" rx="310" ry="85" transform="rotate(-18 770 270)"/><ellipse cx="770" cy="270" rx="220" ry="55" transform="rotate(-18 770 270)"/></g>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 755 Q210 650 430 740 T860 720 T1260 700 T1600 740 L1600 900 L0 900Z" fill="#090e1e"/><path d="M0 830 L220 760 L390 815 L560 740 L760 820 L960 750 L1160 815 L1350 748 L1600 825" fill="none" stroke="#5d5790" stroke-width="30" opacity=".32"/><g fill="#b1a0ed"><circle cx="190" cy="680" r="4"/><circle cx="410" cy="620" r="3"/><circle cx="720" cy="700" r="5"/><circle cx="1310" cy="665" r="4"/><circle cx="1480" cy="710" r="3"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#e1d5ff" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M950 0 L1055 0 L750 710 L680 710Z" fill="url(#beam)"/>
+<path d="M1125 0 L1208 0 L1015 665 L965 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1110" cy="290" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1110" cy="290" r="34" fill="url(#glow)"/>
+<circle cx="1110" cy="290" r="8" fill="#fff"/>
+<circle cx="1110" cy="290" r="19" stroke="#e1d5ff" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1088 308 Q1000 360 910 332 T785 368" stroke="#e1d5ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1088 308 Q1000 360 910 332 T785 368" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
