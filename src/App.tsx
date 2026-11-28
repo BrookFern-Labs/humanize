@@ -403,11 +403,11 @@ export default function App(){
         </section>
 
         <aside className="comic-details-rail">
-          <div className="comic-detail-art"><SceneImage src={comicBackdrop} alt={selectedChapter.title+' artwork'}/></div>
+          <div className="comic-detail-art"><SceneImage src={selectedChapter.blocks[0]?.image??comicBackdrop} alt={selectedChapter.title+' artwork'}/></div>
           <span className="eyebrow">CHAPTER {chapterIndex+1}</span>
           <h2>{selectedChapter.title}</h2>
           <p>{selectedChapter.synopsis}</p>
-          <div className="comic-detail-stats"><span>▤ &nbsp; {selectedChapter.blocks.length} panels</span><span>◷ &nbsp; ~{selectedChapter.readingMinutes} min read</span><span>✦ &nbsp; Story · Adventure · Mystery</span></div>
+          <div className="comic-detail-stats"><span>▤ &nbsp; {comicPageCount} pages · {selectedChapter.blocks.length} panels</span><span>◷ &nbsp; ~{selectedChapter.readingMinutes} min read</span><span>✦ &nbsp; Story · Adventure · Mystery</span></div>
           <button className="comic-details-continue" onClick={()=>comicPage<comicPageCount-1?moveComicPage(1):changeComicIssue(1)}>Continue Reading <span>›</span></button>
           <div className="comic-page-thumbnails">
             <h3>Chapter Pages</h3>
