@@ -151,14 +151,14 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
   const player=state.player
   const wasGrounded=player.grounded
 
-  if (input.gravity && level.ability==='gravity') {
+  if (input.gravity && (level.ability==='gravity' || level.ability==='multi')) {
     state.gravityInverted=!state.gravityInverted
     player.vy *= 0.3
     state.notice=state.gravityInverted?'Gravity turned upside down.':'Gravity restored.'
     state.noticeTime=1.6
   }
 
-  if (input.pulse && level.ability==='pulse') {
+  if (input.pulse && (level.ability==='pulse' || level.ability==='multi')) {
     state.pulseFlash=0.45
     let revealedAny=false
     for (let i=0;i<level.fragments.length;i++) {
@@ -174,7 +174,7 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
 
   if (input.action) activateNearbySwitch(level,state,events)
 
-  if (input.charge && level.ability==='attraction') {
+  if (input.charge && (level.ability==='attraction' || level.ability==='multi')) {
     state.energy=clamp(state.energy+delta*58,0,100)
     if (state.energy>=100 && !state.bridgeActive && level.mechanic==='bridge') {
       state.bridgeActive=true
@@ -185,7 +185,7 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
     state.energy=Math.max(0,state.energy-delta*18)
   }
 
-  if (input.shield && level.ability==='shield') state.shieldTimer=Math.max(state.shieldTimer,0.16)
+  if (input.shield && (level.ability==='shield' || level.ability==='multi')) state.shieldTimer=Math.max(state.shieldTimer,0.16)
 
   const horizontal=(Number(input.right)-Number(input.left))
   const maxSpeed=level.water?205:260
@@ -220,7 +220,7 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
     }
   }
 
-  if (input.charge && level.mechanic==='attraction') {
+  if (input.charge && (level.mechanic==='attraction' || level.ability==='multi')) {
     for (let i=0;i<level.fragments.length;i++) {
       if (state.collected[i] || !state.revealed[i]) continue
       const fragment=level.fragments[i]
@@ -271,11 +271,31 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
   }
   player.y=newY
 
-  if (player.grounded && player.y<545 && player.y>level.spawn.y+20) {
+  if (player.grounded && player.y<545 && player.x>state.checkpoint.x+120) {
     state.checkpoint={x:player.x,y:player.y}
   }
 
   const trailPoint={x:player.x,y:player.y}
+  if (level.mechanic==='trail') {
+    const next=state.echoStep
+    if(next<level.switches.length && distance(player,level.switches[next])<34) {
+      state.switches[next]=true
+      state.echoStep += 1
+      events.switchChanged=next
+      state.notice='Your trail reconnects a broken path.'
+      state.noticeTime=1.5
+    }
+  }
+  if (level.ability==='attraction' || level.ability==='multi') {
+    for(let i=0;i<level.switches.length;i++) {
+      if(!state.switches[i] && input.charge && distance(player,level.switches[i])<92 && state.energy>26) {
+        state.switches[i]=true
+        events.switchChanged=i
+        state.notice=level.switches[i].label+' drawn into place.'
+        state.noticeTime=1.5
+      }
+    }
+  }
   if (state.trail.length===0 || distance(trailPoint,state.trail[state.trail.length-1])>9) {
     state.trail.push(trailPoint)
     if (state.trail.length>45) state.trail.shift()
@@ -302,7 +322,7 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
     }
   }
 
-  if (getExitReady(level,state) && distance(player,level.exit)<48) {
+  if (getExitReady(level,state) && distance(player,level.exit)<72) {
     state.finished=true
     events.completed=true
     state.notice='You restored a little more light to the universe.'
