@@ -10,6 +10,21 @@ const scenes: { id: RelaxScene; title: string; note: string; symbol: string }[] 
   { id: 'tide', title: 'Tide', note: 'Breathe in. Breathe out.', symbol: '〰' },
 ]
 const level = { id: 'first-light', title: 'A little light', chapter: '01 — BEGIN AGAIN', description: 'The room is quiet. A small light is waiting for you.', objective: 'Gather the drifting sparks and bring the room back to life.' }
+const storyBeats = [
+  'A quiet room. A light, almost forgotten.',
+  'The first spark remembers the morning.',
+  'A second light hums like a distant song.',
+  'The room begins to remember its colours.',
+  'The little lights find one another.',
+  'And just like that, morning returns.',
+]
+const starPositions = [
+  { left: '18%', top: '55%' },
+  { left: '36%', top: '31%' },
+  { left: '56%', top: '58%' },
+  { left: '76%', top: '35%' },
+  { left: '72%', top: '76%' },
+]
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
@@ -98,7 +113,8 @@ export default function App() {
           <div className="story-copy"><p className="eyebrow">A HUMANIZE STORY · {level.chapter}</p><h2>{level.title.split(' ')[0]}<br /><em>{level.title.split(' ').slice(1).join(' ')}</em></h2><p className="story-description">{level.description}</p><p className="story-objective">{level.objective}</p><div className="collect-progress"><div className="collect-meta"><span>LIGHTS FOUND</span><b>{collected} / 5</b></div><div className="progress-track"><span style={{ width: `${Math.min(collected / 5 * 100, 100)}%` }} /></div></div>{levelComplete ? <button className="button button-primary" onClick={finishLevel}>Complete chapter <span>↗</span></button> : <p className="hint-copy">Tap the glowing lights in the scene to collect them.</p>}</div>
           <div className={`adventure-stage ${levelComplete ? 'level-complete' : ''}`}>
             <ParticleCanvas />
-            <div className="stage-stars" aria-label="Collectible lights">{Array.from({ length: 5 }, (_, index) => <button key={index} className={index < collected ? 'star collected' : 'star'} onClick={() => setCollected((value) => Math.min(5, value + (index >= value ? 1 : 0)))} disabled={index < collected} aria-label={index < collected ? 'Light collected' : 'Collect light'}><span>✦</span></button>)}</div>
+            <div className="story-beat" aria-live="polite">{storyBeats[collected]}</div>
+            <div className="stage-stars" aria-label="Collectible lights">{starPositions.map((position, index) => <button key={index} style={position} className={index < collected ? 'star collected' : 'star'} onClick={() => setCollected((value) => Math.min(5, value + (index >= value ? 1 : 0)))} disabled={index < collected} aria-label={index < collected ? 'Light collected' : `Collect light ${index + 1}`}><span>✦</span></button>)}</div>
             <div className="stage-footer"><span>THE QUIET ROOM</span><span>{levelComplete ? 'THE LIGHT IS BACK' : 'FIND THE LITTLE LIGHTS'}</span></div>
             {levelComplete && <div className="completion-note"><span>✧</span><b>A little light, found.</b><small>You made room for something good.</small></div>}
           </div>
