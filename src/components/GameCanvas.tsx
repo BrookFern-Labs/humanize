@@ -6,15 +6,18 @@ import type { LevelDef } from '../game/levelCatalog'
 interface Props {
   level: LevelDef
   input: GameInput
+  paused: boolean
   onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean; objective:string }) => void
   onComplete: (rewards:ReturnType<typeof calculateRewards>) => void
 }
 
 type Dot = { x:number; y:number; r:number; alpha:number; phase:number }
 
-export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
+export default function GameCanvas({ level,input,paused,onUpdate,onComplete }:Props) {
   const hostRef=useRef<HTMLDivElement>(null)
   const inputRef=useRef(input)
+  const pausedRef=useRef(paused)
+  pausedRef.current=paused
   const callbacks=useRef({onUpdate,onComplete})
   inputRef.current=input
   callbacks.current={onUpdate,onComplete}
@@ -228,6 +231,7 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
       }
 
       app.ticker.add((ticker)=>{
+        if(pausedRef.current){draw();return}
         const dt=Math.min(ticker.deltaTime/60,.035)
         const currentInput={...inputRef.current}
         currentInput.left=currentInput.left||keys.has('arrowleft')||keys.has('a')||pointerAxis<-.15
