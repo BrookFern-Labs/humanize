@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Particle Pop — The Night Garden</title><desc id="desc">A sheltered night garden with old arches, stone steps, fireflies and glowing fragments.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#07172a"/><stop offset=".55" stop-color="#153957"/><stop offset="1" stop-color="#071522"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#153957"/><stop offset="1" stop-color="#071522"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#d9f7ff" stop-opacity=".95"/><stop offset=".55" stop-color="#77c7ef" stop-opacity=".3"/><stop offset="1" stop-color="#77c7ef" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9f7ff" stop-opacity=".02"/><stop offset=".7" stop-color="#d9f7ff" stop-opacity=".18"/><stop offset="1" stop-color="#d9f7ff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1100" cy="320" rx="340" ry="245" fill="#77c7ef" opacity=".11" filter="url(#soft)"/>
+<path d="M0 520 L130 335 L280 450 L390 250 L520 440 L650 315 L790 480 L920 260 L1070 430 L1210 275 L1380 450 L1600 270 L1600 720 L0 720Z" fill="#102f43"/><g fill="#0a2436"><path d="M90 650 V350 Q95 260 180 260 Q265 260 270 350 V650Z"/><path d="M1280 650 V325 Q1285 235 1370 235 Q1455 235 1460 325 V650Z"/></g>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#071522" opacity=".52"/>
+<path d="M0 630 H360 V675 H0Z M1160 600 H1600 V650 H1160Z" fill="#465f6c"/><path d="M110 610 Q210 510 310 610 M1250 590 Q1360 485 1480 590" stroke="#83999d" stroke-width="10" fill="none" opacity=".45"/>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 790 Q230 700 420 785 T820 770 T1230 790 T1600 760 L1600 900 L0 900Z" fill="#06111f"/><g fill="#37624c"><path d="M130 800 q-48 -160 5 -210 q60 74 -5 210Z"/><path d="M205 810 q8 -130 80 -165 q26 74 -80 165Z"/><path d="M1350 800 q-28 -140 40 -190 q47 68 -40 190Z"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#d9f7ff" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M940 0 L1045 0 L740 710 L670 710Z" fill="url(#beam)"/>
+<path d="M1115 0 L1198 0 L1005 665 L955 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1100" cy="320" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1100" cy="320" r="34" fill="url(#glow)"/><circle cx="1100" cy="320" r="8" fill="#fff"/>
+<circle cx="1100" cy="320" r="19" stroke="#d9f7ff" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1078 338 Q990 390 900 362 T775 398" stroke="#d9f7ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1078 338 Q990 390 900 362 T775 398" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
