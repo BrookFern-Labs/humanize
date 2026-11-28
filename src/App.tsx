@@ -38,6 +38,8 @@ export default function App(){
   const [selectedWorldId,setSelectedWorldId]=useState<string|null>(null)
   const [selectedLevelId,setSelectedLevelId]=useState<string|null>(null)
   const [playingLevelId,setPlayingLevelId]=useState<string|null>(null)
+  const [paused,setPaused]=useState(false)
+  const [gameRevision,setGameRevision]=useState(0)
   const [gameInput,setGameInput]=useState<GameInput>(EMPTY_INPUT)
   const [gameInfo,setGameInfo]=useState({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:''})
   const [rewards,setRewards]=useState<Rewards|null>(null)
@@ -94,6 +96,8 @@ export default function App(){
   const beginLevel=()=>{
     if(!selectedLevel)return
     setPlayingLevelId(selectedLevel.id)
+    setPaused(false)
+    setGameRevision((value)=>value+1)
     setSelectedLevelId(null)
     setRewards(null)
     setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:selectedLevel.objective})
@@ -101,6 +105,14 @@ export default function App(){
   }
   const completeLevel=(result:Rewards)=>{
     setRewards(result)
+    setPaused(false)
+    setGameInput(EMPTY_INPUT)
+  }
+  const restartCurrentLevel=()=>{
+    setPaused(false)
+    setRewards(null)
+    setGameRevision((value)=>value+1)
+    setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:playingLevel?.objective??''})
     setGameInput(EMPTY_INPUT)
   }
   const claimRewards=()=>{
@@ -114,12 +126,14 @@ export default function App(){
     if(playingLevel.number===20&&!cosmetics.includes('source-light'))cosmetics.push('source-light')
     setProgress({...progress,completedLevels:nextCompleted,levelStars,lastLevel:playingLevel.id,unlockedCosmetics:cosmetics})
     setRewards(null)
+    setPaused(false)
     setPlayingLevelId(null)
     setSelectedLevelId(null)
     setGameInput(EMPTY_INPUT)
   }
 
   const setControl=(key:keyof GameInput,value:boolean)=>{
+    if(paused||rewards)return
     setGameInput((current)=>({...current,[key]:value}))
     if(value&&hapticsOn&&typeof navigator!=='undefined'&&'vibrate'in navigator&&key==='jump')navigator.vibrate?.(8)
   }
@@ -205,11 +219,11 @@ export default function App(){
         <div className="game-topbar">
           <button className="back-link" onClick={()=>{setPlayingLevelId(null);setRewards(null)}}>← Leave level</button>
           <div className="game-level-name"><span>{WORLDS.find((world)=>world.id===playingLevel.worldId)?.name}</span><b>{playingLevel.number.toString().padStart(2,'0')} · {playingLevel.title}</b></div>
-          <div className="game-hud-fragments"><span>✧</span> {gameInfo.collected} / {playingLevel.fragments.length}</div>
+          <div className="game-top-actions"><div className="game-hud-fragments"><span>✧</span> {gameInfo.collected} / {playingLevel.fragments.length}</div><button className="game-pause-button" onClick={()=>{setPaused((value)=>!value);setGameInput(EMPTY_INPUT)}} aria-label={paused?'Resume game':'Pause game'}>{paused?'▶':'Ⅱ'}</button></div>
         </div>
         <div className="game-objective-bar"><span>{gameInfo.exitReady?'PORTAL OPEN':'CURRENT OBJECTIVE'}</span><b>{gameInfo.objective||playingLevel.objective}</b><span className="deaths-counter">RECOVERIES {gameInfo.deaths}</span></div>
         <div className="game-stage-shell">
-          <GameCanvas level={playingLevel} input={gameInput} onUpdate={setGameInfo} onComplete={completeLevel}/>
+          <GameCanvas key={playingLevel.id+'-'+gameRevision} level={playingLevel} input={gameInput} paused={paused} onUpdate={setGameInfo} onComplete={completeLevel}/>
           {rewards&&<div className="game-result-overlay">
             <div className="result-modal">
               <span className="result-spark">✧</span><p className="eyebrow">LEVEL RESTORED</p><h3>{playingLevel.title}</h3><p className="result-story">{playingLevel.after}</p>
@@ -218,7 +232,8 @@ export default function App(){
               <button className="button button-primary" onClick={claimRewards}>Collect rewards <span>↗</span></button>
             </div>
           </div>}
-          {!rewards&&<div className="game-canvas-labels"><span>{playingLevel.mechanic.replaceAll('-',' ').toUpperCase()}</span><span>{gameInfo.notice||'FOLLOW THE LIGHT'}</span></div>}
+          {!rewards&&!paused&&<div className="game-canvas-labels"><span>{playingLevel.mechanic.replaceAll('-',' ').toUpperCase()}</span><span>{gameInfo.notice||'FOLLOW THE LIGHT'}</span></div>}
+          {paused&&!rewards&&<div className="game-pause-overlay"><div className="game-pause-card"><span className="pause-mark">Ⅱ</span><p className="eyebrow">TAKE YOUR TIME</p><h3>Paused.</h3><p>Your light is safe. Come back when you're ready.</p><button className="button button-primary" onClick={()=>setPaused(false)}>Resume journey <span>↗</span></button><button className="pause-secondary" onClick={restartCurrentLevel}>↻ Restart level</button><button className="pause-secondary" onClick={()=>{setPaused(false);setPlayingLevelId(null);setRewards(null);setGameInput(EMPTY_INPUT)}}>← Return to level map</button></div></div>}
         </div>
         <div className="mobile-game-controls">
           <div className="movement-controls">{controlButton('left','LEFT','←')}{controlButton('right','RIGHT','→')}</div>
