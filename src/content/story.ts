@@ -1,7 +1,7 @@
 export type StoryBlock =
   | { type:'narration'; text:string; image?:string; alt?:string; position?:string }
   | { type:'dialogue'; speaker:string; text:string; tone?:'thought'|'spoken'; image?:string; alt?:string; position?:string }
-  | { type:'caption'; text:string; image?:string; alt?:string }
+  | { type:'caption'; text:string; image?:string; alt?:string; position?:string }
   | { type:'scene'; image:string; caption:string; alt:string; position?:string }
 
 export interface StoryChapter {
