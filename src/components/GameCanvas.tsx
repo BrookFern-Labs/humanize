@@ -24,7 +24,6 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
     if(!host)return
     let disposed=false
     let app:Application|undefined
-    let lastUpdate=0
     let updateClock=0
     let actionLatch=false
     let pulseLatch=false
