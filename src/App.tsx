@@ -39,7 +39,7 @@ export default function App(){
   const [selectedLevelId,setSelectedLevelId]=useState<string|null>(null)
   const [playingLevelId,setPlayingLevelId]=useState<string|null>(null)
   const [gameInput,setGameInput]=useState<GameInput>(EMPTY_INPUT)
-  const [gameInfo,setGameInfo]=useState({collected:0,deaths:0,energy:0,notice:'',exitReady:false})
+  const [gameInfo,setGameInfo]=useState({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:''})
   const [rewards,setRewards]=useState<Rewards|null>(null)
   const relaxCanvasRef=useRef<HTMLCanvasElement|null>(null)
   const {progress,setProgress}=useProgress()
@@ -96,7 +96,7 @@ export default function App(){
     setPlayingLevelId(selectedLevel.id)
     setSelectedLevelId(null)
     setRewards(null)
-    setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false})
+    setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:selectedLevel.objective})
     setGameInput(EMPTY_INPUT)
   }
   const completeLevel=(result:Rewards)=>{
@@ -207,7 +207,7 @@ export default function App(){
           <div className="game-level-name"><span>{WORLDS.find((world)=>world.id===playingLevel.worldId)?.name}</span><b>{playingLevel.number.toString().padStart(2,'0')} · {playingLevel.title}</b></div>
           <div className="game-hud-fragments"><span>✧</span> {gameInfo.collected} / {playingLevel.fragments.length}</div>
         </div>
-        <div className="game-objective-bar"><span>{gameInfo.exitReady?'PORTAL OPEN':'CURRENT OBJECTIVE'}</span><b>{gameInfo.exitReady?'Reach the exit portal':playingLevel.objective}</b><span className="deaths-counter">RECOVERIES {gameInfo.deaths}</span></div>
+        <div className="game-objective-bar"><span>{gameInfo.exitReady?'PORTAL OPEN':'CURRENT OBJECTIVE'}</span><b>{gameInfo.objective||playingLevel.objective}</b><span className="deaths-counter">RECOVERIES {gameInfo.deaths}</span></div>
         <div className="game-stage-shell">
           <GameCanvas level={playingLevel} input={gameInput} onUpdate={setGameInfo} onComplete={completeLevel}/>
           {rewards&&<div className="game-result-overlay">
