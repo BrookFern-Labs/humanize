@@ -191,7 +191,6 @@ export default function App(){
 
   const renderComicPanel=(block:StoryBlock,index:number)=>{
     const panelNumber=String(comicPage*comicPanelsPerPage+index+1).padStart(2,'0')
-    const artPosition=['25% center','72% center','46% center','84% center'][index%4]
     if(block.type==='scene')return <figure className="comic-panel comic-art-panel" key={panelNumber}>
       <SceneImage src={block.image} alt={block.alt} className="comic-panel-art"/>
       <span className="comic-panel-number">{panelNumber}</span>
@@ -218,7 +217,7 @@ export default function App(){
         <span>NARRATION</span>
         <p>{block.text}</p>
       </div>
-      <span className="comic-art-wash" style={{objectPosition:artPosition}}/>
+
     </article>
   }
 
@@ -353,7 +352,7 @@ export default function App(){
           <div className="comic-paper">
             <div className="comic-page-meta"><span>THE LOST LIGHT · {selectedChapter.title.toUpperCase()}</span><span>PAGE {String(comicPage+1).padStart(2,'0')} / {String(comicPageCount).padStart(2,'0')}</span></div>
             <div className="comic-panels-grid" style={{fontSize:storyFont}}>
-              {comicPageBlocks.map((block,index)=>renderComicPanel(block,comicPage*comicPanelsPerPage+index))}
+              {comicPageBlocks.map((block,index)=>renderComicPanel(block,index))}
             </div>
             <div className="comic-page-footer"><span>KEEP TURNING THE PAGE</span><b>{String(comicPage+1).padStart(2,'0')}</b><span>THE LOST LIGHT</span></div>
           </div>
