@@ -393,7 +393,7 @@ export default function App(){
           <div className="comic-navigation" aria-label="Comic page navigation">
             <button className="comic-nav-button" disabled={chapterIndex===0&&comicPage===0} onClick={()=>comicPage>0?moveComicPage(-1):changeComicIssue(-1)}>← PREVIOUS</button>
             <div className="comic-page-dots" aria-label={'Page '+(comicPage+1)+' of '+comicPageCount}>{Array.from({length:comicPageCount},(_,index)=><button key={index} aria-label={'Go to page '+(index+1)} className={comicPage===index?'active':''} onClick={()=>setComicPage(index)}/>)}</div>
-            <span className="comic-page-counter">{comicPage+1} / {comicPageCount}</span>
+            <span className="comic-page-counter">PAGE {comicPage+1} OF {comicPageCount}</span>
             <button className="comic-nav-button next" onClick={()=>comicPage<comicPageCount-1?moveComicPage(1):changeComicIssue(1)} disabled={chapterIndex===STORY_CHAPTERS.length-1&&comicPage===comicPageCount-1}>{comicPage===comicPageCount-1?'NEXT ISSUE →':'NEXT PAGE →'}</button>
           </div>
           <div className="comic-reading-tools">
