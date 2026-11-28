@@ -124,8 +124,8 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
       const draw=()=>{
         const t=state.elapsed
         backdrop.clear()
-        backdrop.rect(0,0,VIEW_WIDTH,VIEW_HEIGHT).fill({color:0x07111e,alpha:0.96})
-        backdrop.circle(480,275,280).fill({color:levelTheme(level.worldId).glow,alpha:0.055})
+        backdrop.rect(0,0,VIEW_WIDTH,VIEW_HEIGHT).fill({color:0x07111e,alpha:0.28})
+        backdrop.circle(480,275,280).fill({color:levelTheme(level.worldId).glow,alpha:0.035})
         backdrop.circle(480,280,170).fill({color:levelTheme(level.worldId).accent,alpha:0.035})
         for(const dot of dots){
           const alpha=dot.alpha*(0.65+Math.sin(t*0.55+dot.phase)*0.3)
@@ -227,11 +227,16 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
 
         playerGraphics.clear()
         const p=state.player
-        playerGraphics.circle(p.x,p.y,31).fill({color:levelTheme(level.worldId).glow,alpha:.09+Math.sin(t*4)*.025})
-        playerGraphics.circle(p.x,p.y,20).fill({color:levelTheme(level.worldId).glow,alpha:.1})
-        playerGraphics.circle(p.x,p.y,12).stroke({color:levelTheme(level.worldId).glow,alpha:.9,width:2})
-        playerGraphics.circle(p.x,p.y,6).fill({color:0xffffff,alpha:1})
-        playerGraphics.circle(p.x+p.facing*4,p.y-3,1.8).fill({color:levelTheme(level.worldId).accent,alpha:1})
+        playerGraphics.circle(p.x,p.y,25).fill({color:levelTheme(level.worldId).glow,alpha:.035+Math.sin(t*4)*.012})
+        playerGraphics.circle(p.x,p.y,14).fill({color:levelTheme(level.worldId).glow,alpha:.12})
+        playerGraphics.circle(p.x,p.y,8).stroke({color:levelTheme(level.worldId).glow,alpha:.95,width:1.8})
+        playerGraphics.circle(p.x,p.y,4.7).fill({color:0xffffff,alpha:1})
+        for(let mote=0;mote<4;mote++){
+          const angle=t*(1.1+mote*.08)+mote*Math.PI/2
+          const radius=15+Math.sin(t*2+mote)*2
+          playerGraphics.circle(p.x+Math.cos(angle)*radius,p.y+Math.sin(angle)*radius,1.35).fill({color:levelTheme(level.worldId).glow,alpha:.74})
+        }
+        playerGraphics.circle(p.x+p.facing*3,p.y-1,1.2).fill({color:levelTheme(level.worldId).accent,alpha:1})
       }
 
       app.ticker.add((ticker)=>{
