@@ -74,11 +74,6 @@ function platformAt(platform:PlatformDef,time:number):PlatformDef {
   return {...platform, x:platform.x+(platform.moving==='x'?offset:0), y:platform.y+(platform.moving==='y'?offset:0)}
 }
 
-function overlaps(player:{x:number;y:number}, platform:PlatformDef) {
-  return player.x+PLAYER_RADIUS>platform.x && player.x-PLAYER_RADIUS<platform.x+platform.w &&
-    player.y+PLAYER_RADIUS>platform.y && player.y-PLAYER_RADIUS<platform.y+platform.h
-}
-
 function puzzleReady(level:LevelDef,state:GameState) {
   if (level.mechanic === 'bridge' && !state.bridgeActive) return false
   if (['gate','echo','forest-heart','beam','deep-core','signal','finale','forest-guardian'].includes(level.mechanic)) {
@@ -135,7 +130,7 @@ function activateNearbySwitch(level:LevelDef,state:GameState,events:GameEvents) 
   state.noticeTime=1.8
 }
 
-function respawn(state:GameState,level:LevelDef) {
+function respawn(state:GameState) {
   state.player.x=state.checkpoint.x
   state.player.y=state.checkpoint.y
   state.player.vx=0
@@ -300,7 +295,7 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
   if (!input.shield || state.shieldTimer<=0) {
     for (const hazard of level.hazards as HazardDef[]) {
       if (player.x+PLAYER_RADIUS>hazard.x && player.x-PLAYER_RADIUS<hazard.x+hazard.w && player.y+PLAYER_RADIUS>hazard.y && player.y-PLAYER_RADIUS<hazard.y+hazard.h) {
-        respawn(state,level)
+        respawn(state)
         events.died=true
         break
       }
