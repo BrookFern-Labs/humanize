@@ -29,6 +29,11 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
     let actionLatch=false
     let pulseLatch=false
     let gravityLatch=false
+    const keys=new Set<string>()
+    const keyDown=(event:KeyboardEvent)=>{const key=event.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' ','e','q','p','g','shift'].includes(key)){keys.add(key);event.preventDefault()}}
+    const keyUp=(event:KeyboardEvent)=>keys.delete(event.key.toLowerCase())
+    window.addEventListener('keydown',keyDown)
+    window.addEventListener('keyup',keyUp)
     const state:GameState=createGameState(level)
     const dots:Dot[]=Array.from({length:150},(_,i)=>({
       x:(i*127.13%997)/997*VIEW_WIDTH,
@@ -183,6 +188,14 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
       app.ticker.add((ticker)=>{
         const dt=Math.min(ticker.deltaTime/60,.035)
         const currentInput={...inputRef.current}
+        currentInput.left=currentInput.left||keys.has('arrowleft')||keys.has('a')
+        currentInput.right=currentInput.right||keys.has('arrowright')||keys.has('d')
+        currentInput.jump=currentInput.jump||keys.has('arrowup')||keys.has('w')||keys.has(' ')
+        currentInput.action=currentInput.action||keys.has('e')
+        currentInput.charge=currentInput.charge||keys.has('q')
+        currentInput.pulse=currentInput.pulse||keys.has('p')
+        currentInput.gravity=currentInput.gravity||keys.has('g')
+        currentInput.shield=currentInput.shield||keys.has('shift')
         const action=currentInput.action&&!actionLatch
         const pulse=currentInput.pulse&&!pulseLatch
         const gravity=currentInput.gravity&&!gravityLatch
@@ -213,6 +226,9 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
     return ()=>{
       disposed=true
       cleanup?.()
+      window.removeEventListener('keydown',keyDown)
+      window.removeEventListener('keyup',keyUp)
+      keys.clear()
       app?.destroy(true,{children:true})
     }
   },[level])
