@@ -1,22 +1,53 @@
-# Humanize
+# Humanize — The Lost Light
 
-A small browser space to breathe, play, and explore.
+A particle-led adventure about a small luminous particle travelling through a fragmented universe to restore its light.
 
-## Product direction
+## Game structure
 
-Humanize is a responsive, web-first game with two complementary experiences:
+Humanize has four main destinations:
 
-- **Relax** — gentle particle environments and simple breathing moments.
-- **Adventure** — short, story-led chapters with tactile interactions and collectible light.
+- **Home** — story entry point, journey status and settings.
+- **Relax** — eight interactive, unlimited-play particle experiences.
+- **Adventure** — four story worlds with five levels each.
+- **Collection** — earned light fragments, memories and cosmetic particle styles.
 
-Progress is stored locally in the browser. No account or backend is required for the initial release.
+### Adventure worlds
 
-## Stack
+| World | Levels | Theme |
+|---|---:|---|
+| Awakening | 1–5 | Discovery, movement, trails, bridges and the first gate |
+| Forgotten Forest | 6–10 | Hidden memories, echoes, floating islands and the forest heart |
+| The Deep | 11–15 | Swimming, currents, light redirection and the Deep Core |
+| Beyond | 16–20 | Low gravity, orbital movement, fragments and the final signal |
+
+Each level follows an introduction, mechanic tutorial, challenge, exploration, exit and reward flow. Levels award up to three light fragments: completion, optional discovery and a challenge/hidden objective. Progress is saved locally; perfect scores are never required to unlock the next level.
+
+### Player abilities
+
+- Basic movement and jumping
+- Attraction — pull nearby particles and fragments
+- Energy Pulse — reveal hidden objects and activate mechanisms
+- Gravity Control — invert the local gravity direction
+- Light Shield — protect the particle from hazards
+
+### Relax experiences
+
+Particle Pop, Magnetic Field, Liquid Touch, Particle Flow, Infinite Ripple, Gravity Playground, Universe and Bloom. Relax is unlimited, has no failure states and includes adjustable particle density, optional breathing and image export.
+
+## Controls
+
+**Desktop:** A / D or arrow keys to move, Space to jump, E to activate, Q to charge attraction, P to send an Energy Pulse, G to toggle gravity and Shift to shield.
+
+**Touch:** Use the on-screen movement and ability controls, or drag across the world to steer and tap to jump. Hold on the play field to charge attraction when available.
+
+## Technology
 
 - React + TypeScript + Vite
-- PixiJS 8 for interactive particle rendering
-- Pointer Events for mouse and touch interaction
-- LocalStorage for local progress
+- PixiJS 8 for particle and game rendering
+- Renderer-independent TypeScript game rules for movement, collisions, objectives, switches, abilities and rewards
+- Pointer Events and keyboard controls
+- LocalStorage for progress and collection
+- Vercel for web deployment
 
 ## Run locally
 
@@ -25,7 +56,7 @@ npm install
 npm run dev
 ```
 
-## Quality checks
+## Verify
 
 ```bash
 npm run typecheck
@@ -35,4 +66,4 @@ npm run lint
 
 ## Deployment
 
-Import `BrookFern-Labs/humanize` into Vercel with the Vite preset. Build command: `npm run build`; output directory: `dist`.
+The GitHub repository is linked to Vercel. Pushes to `main` trigger deployments automatically. The app is a web-first implementation of the GDD so it can be played in desktop and mobile browsers; no account or game backend is required.
