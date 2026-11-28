@@ -76,7 +76,7 @@ function platformAt(platform:PlatformDef,time:number):PlatformDef {
 
 function puzzleReady(level:LevelDef,state:GameState) {
   if (level.mechanic === 'bridge' && !state.bridgeActive) return false
-  if (['gate','echo','forest-heart','beam','deep-core','signal','finale','forest-guardian'].includes(level.mechanic)) {
+  if (['gate','trail','echo','secrets','forest-heart','beam','deep-core','signal','finale','forest-guardian'].includes(level.mechanic)) {
     if (state.switches.some((value) => !value)) return false
   }
   return true
