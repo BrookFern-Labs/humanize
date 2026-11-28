@@ -1,53 +1,72 @@
-# Humanize — The Lost Light
+# Humanize
 
-A particle-led adventure about a small luminous particle travelling through a fragmented universe to restore its light.
+**Games · Illustrated stories · Relaxation**
 
-## Game structure
+Humanize is a platform for immersive browser games, cinematic illustrated storytelling and quiet interactive environments. The first game is **The Lost Light**.
 
-Humanize has four main destinations:
+## Platform
 
-- **Home** — story entry point, journey status and settings.
-- **Relax** — eight interactive, unlimited-play particle experiences.
-- **Adventure** — four story worlds with five levels each.
-- **Collection** — earned light fragments, memories and cosmetic particle styles.
+- **Home** — cinematic introduction and featured experiences.
+- **Games** — game catalogue. Each game has its own hub, playable experience, story and trailer.
+- **Relaxation** — ten standalone interactive environments with adaptive ambient sound.
+- **Collections** — favourites, saved story chapters, game discoveries and relaxation moments.
+- **About** — Humanize's creative vision and platform information.
 
-### Adventure worlds
+## The Lost Light
 
-| World | Levels | Theme |
+A tiny luminous particle wakes in a forgotten sanctuary. The Source has disappeared and the worlds have lost their connection.
+
+The game is designed as one continuous adventure across four worlds:
+
+| World | Levels | Visual identity |
 |---|---:|---|
-| Awakening | 1–5 | Discovery, movement, trails, bridges and the first gate |
-| Forgotten Forest | 6–10 | Hidden memories, echoes, floating islands and the forest heart |
-| The Deep | 11–15 | Swimming, currents, light redirection and the Deep Core |
-| Beyond | 16–20 | Low gravity, orbital movement, fragments and the final signal |
+| Awakening | 01–10 | Deep blue, silver and ice white |
+| Forgotten Forest | 11–20 | Emerald, teal and moss green |
+| The Deep | 21–30 | Cyan, turquoise and ocean blue |
+| Beyond | 31–40 | Indigo, violet and starlight |
 
-Each level follows an introduction, mechanic tutorial, challenge, exploration, exit and reward flow. Levels award up to three light fragments: completion, optional discovery and a challenge/hidden objective. Progress is saved locally; perfect scores are never required to unlock the next level.
+Each level has its own title, story, objective, tutorial, platform/hazard/fragment configuration, target playtime and difficulty metadata. The five-to-nine-minute target is a design target; the extended level layouts and mechanics still require gameplay balancing and playtesting before they can be considered complete.
 
-### Player abilities
+## Illustrated novel
 
-- Basic movement and jumping
-- Attraction — pull nearby particles and fragments
-- Energy Pulse — reveal hidden objects and activate mechanisms
-- Gravity Control — invert the local gravity direction
-- Light Shield — protect the particle from hazards
+The Lost Light story is a single continuous novel shared with the game, arranged as a prologue, four acts and an epilogue. The reader supports narration, character dialogue, cinematic scene illustrations, chapter navigation, reading progress and bookmarks.
 
-### Relax experiences
+**Content status:** the opening prologue is drafted and the remaining chapters currently have narrative outlines and sample scene blocks. The complete long-form manuscript, finished dialogue, original sequential comic panels and optional voice performances are still production work.
 
-Particle Pop, Magnetic Field, Liquid Touch, Particle Flow, Infinite Ripple, Gravity Playground, Universe and Bloom. Relax is unlimited, has no failure states and includes adjustable particle density, optional breathing and image export.
+## Relaxation
 
-## Controls
+Ten standalone environments are available in the Relaxation catalogue:
 
-**Desktop:** A / D or arrow keys to move, Space to jump, E to activate, Q to charge attraction, P to send an Energy Pulse, G to toggle gravity and Shift to shield.
+1. Particle Pop
+2. Magnetic Field
+3. Liquid Touch
+4. Particle Flow
+5. Infinite Ripple
+6. Gravity Playground
+7. Universe
+8. Bloom
+9. Aurora Drift
+10. Resonance Garden
 
-**Touch:** Use the on-screen movement and ability controls, or drag across the world to steer and tap to jump. Hold on the play field to charge attraction when available.
+Each environment has an illustrated scene, a distinct particle interaction and an adaptive ambient sound profile. Relaxation has no campaign progression, scores or timers.
+
+## Sound
+
+Humanize uses ambient instrumental soundscapes and environmental effects, not songs or lyric-based music. Ambient sound and interaction effects can be controlled separately. Browsers require a user interaction before audio playback can begin.
+
+## Visual assets
+
+The feature branch includes original SVG scene foundations for the global homepage, four worlds, ten Relax environments, the game hub and opening novel scenes. These are first-pass stylized environment illustrations, not final high-detail cinematic 3D or finished comic artwork. Production-grade environment paintings, character animation, sequential comic panels and the actual trailer are still required.
 
 ## Technology
 
-- React + TypeScript + Vite
-- PixiJS 8 for particle and game rendering
-- Renderer-independent TypeScript game rules for movement, collisions, objectives, switches, abilities and rewards
-- Pointer Events and keyboard controls
-- LocalStorage for progress and collection
-- Vercel for web deployment
+- React 19, TypeScript and Vite
+- PixiJS 8 for particle and gameplay rendering
+- Renderer-independent TypeScript game rules
+- Pointer Events, touch controls and keyboard input
+- LocalStorage for progress, favourites, reading bookmarks and preferences
+- Browser Fullscreen API and screen-orientation lock where supported
+- Web Audio API for generated adaptive ambient soundscapes and effects
 
 ## Run locally
 
@@ -64,6 +83,18 @@ npm run build
 npm run lint
 ```
 
-## Deployment
+## Implementation status
 
-The GitHub repository is linked to Vercel. Pushes to `main` trigger deployments automatically. The app is a web-first implementation of the GDD so it can be played in desktop and mobile browsers; no account or game backend is required.
+This branch is the first platform-foundation milestone. It separates the global Humanize site from game-specific hubs and establishes the 40-level catalogue, ten Relax catalogue entries, story reader structure, ambient audio profiles, immersive page flows and scene-asset paths.
+
+The implementation is not yet a finished game release. Remaining production milestones include:
+
+- Run and fix TypeScript/build/CI verification.
+- Validate the 40 level layouts, puzzles, mechanics, progression and actual first-play durations through playtesting.
+- Expand the current single-scene platformer into longer multi-section levels with world-specific camera movement and environmental interaction.
+- Complete the long-form novel manuscript and original comic storyboard/artwork.
+- Replace first-pass SVG scene foundations with approved cinematic environment artwork and animated particle character assets.
+- Produce the actual game trailer from gameplay footage.
+- Validate fullscreen, landscape, touch, audio, performance and accessibility across desktop and mobile browsers.
+
+The feature branch is intended for review before any changes are merged into `main` or promoted to production.
