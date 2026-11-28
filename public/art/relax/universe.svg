@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Universe — The Star Observatory</title><desc id="desc">A great open observatory on a high ridge, facing a planet and the far reaches of space.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#080e24"/><stop offset=".55" stop-color="#25224c"/><stop offset="1" stop-color="#090d20"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25224c"/><stop offset="1" stop-color="#090d20"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#e2d8ff" stop-opacity=".95"/><stop offset=".55" stop-color="#9d8ce8" stop-opacity=".3"/><stop offset="1" stop-color="#9d8ce8" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2d8ff" stop-opacity=".02"/><stop offset=".7" stop-color="#e2d8ff" stop-opacity=".18"/><stop offset="1" stop-color="#e2d8ff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1170" cy="250" rx="340" ry="245" fill="#9d8ce8" opacity=".11" filter="url(#soft)"/>
+<circle cx="1180" cy="250" r="155" fill="#8e7bd3" opacity=".18"/><circle cx="1180" cy="250" r="88" fill="#c9c0f2" opacity=".12"/><path d="M0 570 L170 360 L300 520 L450 295 L590 530 L730 360 L900 560 L1080 330 L1240 530 L1400 370 L1600 545 L1600 720 L0 720Z" fill="#171d43"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#090d20" opacity=".52"/>
+<path d="M240 640 V490 Q240 285 530 285 Q820 285 820 490 V640Z" fill="#151d3c" stroke="#7773aa" stroke-width="25"/><path d="M330 630 V500 Q330 360 530 360 Q730 360 730 500 V630Z" fill="#08172c" stroke="#4d5a83" stroke-width="12"/><path d="M900 0 L970 0 L770 640 L720 640Z" fill="#c4b6ff" opacity=".07"/>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 770 Q250 675 470 770 T900 760 T1300 750 T1600 785 L1600 900 L0 900Z" fill="#080d1b"/><g fill="#aaa0ea"><circle cx="250" cy="720" r="4"/><circle cx="380" cy="680" r="3"/><circle cx="1030" cy="710" r="5"/><circle cx="1350" cy="665" r="3"/></g><path d="M280 740 Q510 670 760 740 T1320 710" stroke="#8983c4" fill="none" opacity=".35" stroke-width="4"/>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#e2d8ff" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M1010 0 L1115 0 L810 710 L740 710Z" fill="url(#beam)"/>
+<path d="M1185 0 L1268 0 L1075 665 L1025 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1170" cy="250" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1170" cy="250" r="34" fill="url(#glow)"/><circle cx="1170" cy="250" r="8" fill="#fff"/>
+<circle cx="1170" cy="250" r="19" stroke="#e2d8ff" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1148 268 Q1060 320 970 292 T845 328" stroke="#e2d8ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1148 268 Q1060 320 970 292 T845 328" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
