@@ -55,7 +55,7 @@ const chapterSeeds = [
   ['act-two','The Names Beneath the Leaves','The forest remembers the names that the universe forgot.','whispering-trees','The traveller and particle enter a forest whose trees hold memories in their roots.'],
   ['act-two','The Shape of an Echo','A melody can be a memory even when no one sings.','the-echo','The grove repeats an old sequence that reveals the name of the forest heart.'],
   ['act-two','Above the Sleeping Canopy','Some paths only appear when the world is seen from above.','floating-islands','The particle crosses islands above the canopy and finds the first view of the ocean below.'],
-  ['act-two','The Guardian’s Seeds','The guardian has not forgotten. It is waiting for its pieces to return.','forest-guardian','A guardian's lost seeds must be brought back to their sockets.'],
+  ['act-two','The Guardian’s Seeds','The guardian has not forgotten. It is waiting for its pieces to return.','forest-guardian',"A guardian's lost seeds must be brought back to their sockets."],
   ['act-two','The Last Seed','The forest gives back a memory it has protected for centuries.','forest-heart','The heart-tree awakens and reveals the signal hidden beneath the sea.'],
   ['act-three','The City Under the Water','The ocean has kept the old buildings safe, but not their lights.','into-the-blue','The traveller descends into a submerged city with a different kind of gravity.'],
   ['act-three','The Language of Currents','Water carries messages that stone cannot keep.','the-current','Currents guide the particle through channels and reveal an underwater signal.'],
@@ -76,7 +76,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     act:act === 'act-one' ? 'Act I — Awakening' : act === 'act-two' ? 'Act II — Forgotten Forest' : act === 'act-three' ? 'Act III — The Deep' : 'Act IV — Beyond',
     title, subtitle, linkedLevel, readingMinutes:14 + (index%3)*2, synopsis,
     blocks:[
-      {type:'scene' as const,image:'/art/novel/first-breath.svg',caption:title.toUpperCase(),alt:subtitle},
+      {type:'scene' as const,image:index<5?'/art/worlds/awakening.svg':index<10?'/art/worlds/forest.svg':index<15?'/art/worlds/deep.svg':'/art/worlds/beyond.svg',caption:title.toUpperCase(),alt:subtitle},
       {type:'narration' as const,text:synopsis+' The world around the little light changes as an old memory begins to return.'},
       {type:'dialogue' as const,speaker:'THE LITTLE LIGHT',text:'I can feel something here. It is familiar, but I cannot remember why.',tone:'thought' as const},
       {type:'dialogue' as const,speaker:'THE TRAVELLER',text:'Then do not force the memory. Let the world show you what it kept.',tone:'spoken' as const},
