@@ -36,6 +36,7 @@ export default function App(){
   const [ambientOn,setAmbientOn]=useState(false)
   const [effectsOn,setEffectsOn]=useState(true)
   const [hapticsOn,setHapticsOn]=useState(true)
+  const [settingsReady,setSettingsReady]=useState(false)
   const [selectedWorldId,setSelectedWorldId]=useState<string|null>(null)
   const [selectedLevelId,setSelectedLevelId]=useState<string|null>(null)
   const [playingLevelId,setPlayingLevelId]=useState<string|null>(null)
@@ -53,6 +54,23 @@ export default function App(){
   const selectedRelax=useMemo(()=>experiences.find((item)=>item.id===selectedExperience)??experiences[0],[selectedExperience])
   const totalStars=Object.values(progress.levelStars).reduce((sum,value)=>sum+value,0)
   useEffect(()=>{if(!breathing)return;const timer=window.setTimeout(()=>setBreathing(false),12000);return()=>window.clearTimeout(timer)},[breathing])
+  useEffect(()=>{
+    try{
+      const raw=localStorage.getItem('humanize-settings-v1')
+      if(raw){
+        const saved=JSON.parse(raw) as {ambientOn?:boolean;effectsOn?:boolean;hapticsOn?:boolean;density?:number}
+        if(typeof saved.ambientOn==='boolean')setAmbientOn(saved.ambientOn)
+        if(typeof saved.effectsOn==='boolean')setEffectsOn(saved.effectsOn)
+        if(typeof saved.hapticsOn==='boolean')setHapticsOn(saved.hapticsOn)
+        if(typeof saved.density==='number')setDensity(Math.max(.45,Math.min(1.65,saved.density)))
+      }
+    }catch{/* Ignore invalid local preferences. */}
+    setSettingsReady(true)
+  },[])
+  useEffect(()=>{
+    if(!settingsReady)return
+    try{localStorage.setItem('humanize-settings-v1',JSON.stringify({ambientOn,effectsOn,hapticsOn,density}))}catch{/* Settings remain available for this session. */}
+  },[settingsReady,ambientOn,effectsOn,hapticsOn,density])
   useEffect(()=>{if(!ambientOn)return;return startAmbientSound()},[ambientOn])
   const completedCount=progress.completedLevels.length
 
