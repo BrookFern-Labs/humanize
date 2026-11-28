@@ -78,7 +78,7 @@ function platformAt(platform:PlatformDef,time:number):PlatformDef {
 
 function puzzleReady(level:LevelDef,state:GameState) {
   if (level.mechanic === 'bridge' && !state.bridgeActive) return false
-  if (['beam','deep-core','signal','finale'].includes(level.mechanic) && !state.pulseComplete) return false
+  if (['gate','beam','deep-core','signal','finale'].includes(level.mechanic) && !state.pulseComplete) return false
   if (['gate','trail','echo','secrets','forest-heart','beam','deep-core','signal','finale','forest-guardian'].includes(level.mechanic)) {
     if (state.switches.some((value) => !value)) return false
   }
@@ -228,16 +228,20 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
     }
   }
 
-  if (input.charge && (level.mechanic==='attraction' || level.ability==='multi')) {
+  if (input.charge && (level.ability==='attraction' || level.ability==='multi')) {
     for (let i=0;i<level.fragments.length;i++) {
-      if (state.collected[i] || !state.revealed[i]) continue
+      if (state.collected[i]) continue
       const fragment=level.fragments[i]
       const d=distance(player,fragment)
-      if (d<155 && d>28) {
-        const pull=(1-d/155)*620*delta
-        player.vx += (fragment.x-player.x)/d*pull
-        player.vy += (fragment.y-player.y)/d*pull
+      if (fragment.kind==='hidden' && !state.revealed[i] && d<155) {
+        state.revealed[i]=true
+        state.notice='The attraction field reveals a hidden memory.'
+        state.noticeTime=1.6
       }
+      if (!state.revealed[i] || d<28 || d>=155) continue
+      const pull=(1-d/155)*620*delta
+      player.vx += (fragment.x-player.x)/d*pull
+      player.vy += (fragment.y-player.y)/d*pull
     }
   }
 
