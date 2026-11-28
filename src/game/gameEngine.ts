@@ -19,6 +19,7 @@ export interface GameState {
   echoStep: number
   energy: number
   bridgeActive: boolean
+  pulseComplete: boolean
   gravityInverted: boolean
   shieldTimer: number
   deaths: number
@@ -54,6 +55,7 @@ export function createGameState(level: LevelDef): GameState {
     echoStep:0,
     energy:0,
     bridgeActive:false,
+    pulseComplete:false,
     gravityInverted:false,
     shieldTimer:0,
     deaths:0,
@@ -76,6 +78,7 @@ function platformAt(platform:PlatformDef,time:number):PlatformDef {
 
 function puzzleReady(level:LevelDef,state:GameState) {
   if (level.mechanic === 'bridge' && !state.bridgeActive) return false
+  if (['beam','deep-core','signal','finale'].includes(level.mechanic) && !state.pulseComplete) return false
   if (['gate','trail','echo','secrets','forest-heart','beam','deep-core','signal','finale','forest-guardian'].includes(level.mechanic)) {
     if (state.switches.some((value) => !value)) return false
   }
@@ -168,7 +171,10 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
       }
     }
     if (revealedAny) state.notice='A hidden fragment reveals itself.'
-    else state.notice='The pulse travels through the world.'
+    else if (['beam','deep-core','signal','finale'].includes(level.mechanic) && state.switches.every(Boolean)) {
+      state.pulseComplete=true
+      state.notice='The light connects. The mechanism responds.'
+    } else state.notice='The pulse travels through the world.'
     state.noticeTime=1.6
   }
 
