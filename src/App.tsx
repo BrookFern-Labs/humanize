@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import GameCanvas from './components/GameCanvas'
 import RelaxCanvas, { type RelaxExperience } from './components/RelaxCanvas'
 import { GAME_RECORD, RELAX_ENVIRONMENTS } from './content/platform'
