@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import GameCanvas from './components/GameCanvas'
 import RelaxCanvas, { type RelaxExperience } from './components/RelaxCanvas'
 import { GAME_RECORD, RELAX_ENVIRONMENTS } from './content/platform'
 import { STORY_CHAPTERS, type StoryBlock } from './content/story'
 import { getLevel, getLevelsForWorld, LEVELS, WORLDS, type LevelDef } from './game/levelCatalog'
 import type { GameInput } from './game/gameEngine'
-import { startAmbientSound, playEffect } from './game/audio'
+import { startAdaptiveSoundscape, playEffect } from './game/audio'
 import { useProgress } from './hooks/useProgress'
 
 type Page = 'home'|'games'|'relax'|'collections'|'about'|'game-hub'|'worlds'|'levels'|'briefing'|'play'|'novel'|'trailer'|'relax-player'|'settings'
@@ -14,7 +14,7 @@ const EMPTY_INPUT:GameInput={left:false,right:false,jump:false,charge:false,puls
 const WORLD_ART:Record<string,string>={awakening:'/art/worlds/awakening.svg',forest:'/art/worlds/forest.svg',deep:'/art/worlds/deep.svg',beyond:'/art/worlds/beyond.svg'}
 const WORLD_ACT:Record<string,string>={awakening:'Act I · Awakening',forest:'Act II · Forgotten Forest',deep:'Act III · The Deep',beyond:'Act IV · Beyond'}
 
-function Glyph({children}:{children:React.ReactNode}){return <span className="glyph" aria-hidden="true">{children}</span>}
+function Glyph({children}:{children:ReactNode}){return <span className="glyph" aria-hidden="true">{children}</span>}
 function SceneImage({src,alt,className=''}:{src:string;alt:string;className?:string}){return <img className={'scene-image '+className} src={src} alt={alt} loading="lazy"/>}
 function Stars({count}:{count:number}){return <span className="stars" aria-label={count+' fragments'}>{[0,1,2].map((n)=><i key={n} className={n<count?'earned':''}>✦</i>)}</span>}
 
@@ -38,7 +38,6 @@ export default function App(){
   const [hapticsOn,setHapticsOn]=useState(true)
   const [reducedMotion,setReducedMotion]=useState(false)
   const [settingsReady,setSettingsReady]=useState(false)
-  const [isFullscreen,setIsFullscreen]=useState(false)
   const [isLandscape,setIsLandscape]=useState(typeof window!=='undefined'?window.innerWidth>window.innerHeight:true)
   const [isCoarsePointer,setIsCoarsePointer]=useState(false)
   const [mobileMenu,setMobileMenu]=useState(false)
@@ -82,15 +81,14 @@ export default function App(){
       localStorage.setItem('humanize-story-bookmark-v1',storyBookmark)
     }catch{/* Preferences stay usable for this session. */}
   },[settingsReady,ambientOn,effectsOn,hapticsOn,reducedMotion,storyFont,favorites,storyBookmark])
-  useEffect(()=>{if(!ambientOn)return;return startAmbientSound()},[ambientOn])
+  const ambienceKey=page==='relax-player'?selectedRelaxId:page==='play'&&playingLevel?playingLevel.worldId:page==='novel'?(''+selectedChapter.act.includes('Forest')?'forest':'home'):'home'
+  useEffect(()=>{if(!ambientOn)return;return startAdaptiveSoundscape(ambienceKey)},[ambientOn,ambienceKey])
   useEffect(()=>{
-    const onFull=()=>setIsFullscreen(Boolean(document.fullscreenElement))
     const onResize=()=>setIsLandscape(window.innerWidth>window.innerHeight)
     const onPointer=()=>setIsCoarsePointer(window.matchMedia('(pointer: coarse)').matches)
-    document.addEventListener('fullscreenchange',onFull)
     window.addEventListener('resize',onResize)
     onPointer()
-    return ()=>{document.removeEventListener('fullscreenchange',onFull);window.removeEventListener('resize',onResize)}
+    return ()=>{window.removeEventListener('resize',onResize)}
   },[])
 
   const worldUnlocked=(index:number)=>{
