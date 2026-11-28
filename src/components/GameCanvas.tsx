@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { Application, Container, Graphics } from 'pixi.js'
-import { calculateRewards, createGameState, getExitReady, stepGame, type GameInput, type GameState, VIEW_HEIGHT, VIEW_WIDTH } from '../game/gameEngine'
+import { calculateRewards, createGameState, getExitReady, getObjectiveStatus, stepGame, type GameInput, type GameState, VIEW_HEIGHT, VIEW_WIDTH } from '../game/gameEngine'
 import type { LevelDef } from '../game/levelCatalog'
 
 interface Props {
   level: LevelDef
   input: GameInput
-  onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean }) => void
+  onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean; objective:string }) => void
   onComplete: (rewards:ReturnType<typeof calculateRewards>) => void
 }
 
@@ -258,6 +258,7 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
             energy:Math.round(state.energy),
             notice:state.noticeTime>0?state.notice:'',
             exitReady:getExitReady(level,state),
+            objective:getObjectiveStatus(level,state),
           })
           updateClock=0
         }
