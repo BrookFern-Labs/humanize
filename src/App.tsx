@@ -33,6 +33,7 @@ export default function App(){
   const [selectedRelaxId,setSelectedRelaxId]=useState<RelaxExperience>('particle-pop')
   const [selectedChapterId,setSelectedChapterId]=useState('prologue')
   const [storyFont,setStoryFont]=useState(19)
+  const [comicPage,setComicPage]=useState(0)
   const [storyBookmark,setStoryBookmark]=useState('prologue')
   const [favorites,setFavorites]=useState<string[]>([])
   const [ambientOn,setAmbientOn]=useState(false)
@@ -63,6 +64,10 @@ export default function App(){
   const worldLevels=getLevelsForWorld(selectedWorldId)
   const chapterIndex=STORY_CHAPTERS.findIndex(ch=>ch.id===selectedChapterId)
   const chapterProgress=Math.round((Math.max(0,chapterIndex)+1)/STORY_CHAPTERS.length*100)
+  const comicPanelsPerPage=4
+  const comicPageCount=Math.max(1,Math.ceil(selectedChapter.blocks.length/comicPanelsPerPage))
+  const comicPageBlocks=selectedChapter.blocks.slice(comicPage*comicPanelsPerPage,(comicPage+1)*comicPanelsPerPage)
+  const comicBackdrop=selectedChapter.act.includes('Forest')?WORLD_ART.forest:selectedChapter.act.includes('Deep')?WORLD_ART.deep:selectedChapter.act.includes('Beyond')?WORLD_ART.beyond:WORLD_ART.awakening
 
   useEffect(()=>{
     try{
@@ -153,7 +158,10 @@ export default function App(){
     setRewards(null);setPaused(false);setPlayingLevelId(null);setGameInput(EMPTY_INPUT)
     setPage('levels');await leaveImmersive()
   }
-  const openNovel=(id=storyBookmark)=>{setSelectedChapterId(id);setPage('novel')}
+  const openNovel=(id=storyBookmark)=>{setSelectedChapterId(id);setComicPage(0);setStoryBookmark(id);setPage('novel')}
+  const selectComicIssue=(id:string)=>{setSelectedChapterId(id);setComicPage(0);setStoryBookmark(id);window.scrollTo({top:0,behavior:reducedMotion?'auto':'smooth'})}
+  const changeComicIssue=(direction:number)=>{const next=Math.max(0,Math.min(STORY_CHAPTERS.length-1,chapterIndex+direction));selectComicIssue(STORY_CHAPTERS[next].id)}
+  const moveComicPage=(direction:number)=>{setComicPage(value=>Math.max(0,Math.min(comicPageCount-1,value+direction)));window.scrollTo({top:0,behavior:reducedMotion?'auto':'smooth'})}
   const toggleFavourite=(id:string)=>{
     setFavorites(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id])
     if(effectsOn)playEffect('collect')
@@ -173,11 +181,37 @@ export default function App(){
   const immersive=page==='play'||page==='relax-player'
   const mobileRotate=isCoarsePointer&&!isLandscape
 
-  const renderStoryBlock=(block:StoryBlock,index:number)=>{
-    if(block.type==='scene')return <figure className="novel-scene" key={index}><SceneImage src={block.image} alt={block.alt}/><figcaption>{block.caption}</figcaption></figure>
-    if(block.type==='dialogue')return <div className={'novel-dialogue '+(block.tone==='thought'?'thought':'')} key={index}><span>{block.speaker}</span><p>{block.text}</p></div>
-    if(block.type==='caption')return <p className="novel-caption" key={index}>{block.text}</p>
-    return <p className="novel-narration" key={index}>{block.text}</p>
+  const renderComicPanel=(block:StoryBlock,index:number)=>{
+    const panelNumber=String(comicPage*comicPanelsPerPage+index+1).padStart(2,'0')
+    const artPosition=['25% center','72% center','46% center','84% center'][index%4]
+    if(block.type==='scene')return <figure className="comic-panel comic-art-panel" key={panelNumber}>
+      <SceneImage src={block.image} alt={block.alt} className="comic-panel-art"/>
+      <span className="comic-panel-number">{panelNumber}</span>
+      <figcaption className="comic-caption-stamp">{block.caption}</figcaption>
+    </figure>
+    if(block.type==='dialogue')return <article className={'comic-panel comic-dialogue-panel '+(block.tone==='thought'?'thought-panel':'speech-panel')} key={panelNumber}>
+      <SceneImage src={comicBackdrop} alt="" className="comic-panel-art" />
+      <span className="comic-panel-number">{panelNumber}</span>
+      <div className="comic-character-mark" aria-hidden="true">{block.speaker==='THE TRAVELLER'?'✦':'◉'}</div>
+      <div className="comic-speech-bubble">
+        <span>{block.speaker}</span>
+        <p>{block.text}</p>
+      </div>
+    </article>
+    if(block.type==='caption')return <article className="comic-panel comic-transition-panel" key={panelNumber}>
+      <span className="comic-panel-number">{panelNumber}</span>
+      <p>{block.text}</p>
+      <span className="comic-speed-lines" aria-hidden="true"/>
+    </article>
+    return <article className="comic-panel comic-narration-panel" key={panelNumber}>
+      <SceneImage src={comicBackdrop} alt="" className="comic-panel-art" />
+      <span className="comic-panel-number">{panelNumber}</span>
+      <div className="comic-narration-box">
+        <span>NARRATION</span>
+        <p>{block.text}</p>
+      </div>
+      <span className="comic-art-wash" style={{objectPosition:artPosition}}/>
+    </article>
   }
 
   return <div className={'humanize-app '+(immersive?'is-immersive':'')} data-reduced-motion={reducedMotion?'true':'false'}>
@@ -236,7 +270,7 @@ export default function App(){
       <section className="page-lead"><p className="eyebrow">THE HUMANIZE GAME LIBRARY</p><h1>Worlds worth<br/><em>getting lost in.</em></h1><p>Every game is its own world, with its own story, visual identity and way to play.</p></section>
       <article className="game-library-feature">
         <SceneImage src={GAME_RECORD.keyArt} alt="The Lost Light featured game art"/>
-        <div className="game-feature-overlay"><span className="eyebrow">01 · FIRST AVAILABLE GAME</span><h2>The Lost Light</h2><p>{GAME_RECORD.synopsis}</p><div className="feature-meta"><span>4 WORLDS</span><span>40 LEVELS</span><span>ILLUSTRATED NOVEL</span></div><button className="button button-primary" onClick={()=>go('game-hub')}>Open game hub ↗</button></div>
+        <div className="game-feature-overlay"><span className="eyebrow">01 · FIRST AVAILABLE GAME</span><h2>The Lost Light</h2><p>{GAME_RECORD.synopsis}</p><div className="feature-meta"><span>4 WORLDS</span><span>40 LEVELS</span><span>COMIC BOOK</span></div><button className="button button-primary" onClick={()=>go('game-hub')}>Open game hub ↗</button></div>
       </article>
       <section className="upcoming-games"><div className="section-title"><p className="eyebrow">THE UNIVERSE WILL GROW</p><h2>More adventures<br/><em>will find their way here.</em></h2></div><div className="upcoming-row"><SceneImage src="/art/worlds/forest.svg" alt="A forest world concept"/><div><span className="eyebrow">FUTURE RELEASE</span><h3>Another world, someday.</h3><p>Future games will have their own game hubs, stories, trailers and collections. Nothing here is marked playable until it is ready.</p></div></div></section>
     </main>}
@@ -246,13 +280,13 @@ export default function App(){
         <button className="back-crumb" onClick={()=>go('games')}>← Games library</button>
         <p className="eyebrow">A HUMANIZE ORIGINAL GAME</p><h1>The Lost<br/><em>Light.</em></h1><p>{GAME_RECORD.synopsis}</p>
         <div className="feature-meta"><span>4 WORLDS</span><span>40 LEVELS</span><span>ONE CONTINUOUS STORY</span></div>
-        <div className="hero-actions"><button className="button button-primary" onClick={()=>go('worlds')}>Play Adventure ↗</button><button className="button button-glass" onClick={()=>openNovel('prologue')}>Read the novel</button></div>
+        <div className="hero-actions"><button className="button button-primary" onClick={()=>go('worlds')}>Play Adventure ↗</button><button className="button button-glass" onClick={()=>openNovel('prologue')}>Read the comic</button></div>
       </section>
       <section className="game-experiences">
         <p className="eyebrow">THREE WAYS INTO THE SAME STORY</p><h2>Choose your <em>journey.</em></h2>
         <div className="game-experience-grid">
           <button className="game-experience" onClick={()=>go('worlds')}><SceneImage src="/art/worlds/awakening.svg" alt="Awakening world"/><span>01 · PLAY</span><h3>Adventure</h3><p>Four worlds. Forty levels. Explore, solve and restore.</p><b>Enter the world →</b></button>
-          <button className="game-experience" onClick={()=>openNovel('prologue')}><SceneImage src="/art/novel/prologue.svg" alt="Illustrated novel opening"/><span>02 · READ</span><h3>Illustrated novel</h3><p>The complete story told through prose and cinematic comic sequences.</p><b>Open the novel →</b></button>
+          <button className="game-experience" onClick={()=>openNovel('prologue')}><SceneImage src="/art/novel/prologue.svg" alt="Comic book opening"/><span>02 · READ</span><h3>Illustrated novel</h3><p>The complete story told through sequential comic-book panels, expressive dialogue and cinematic artwork.</p><b>Read the comic →</b></button>
           <button className="game-experience" onClick={()=>go('trailer')}><SceneImage src="/art/trailer-poster.svg" alt="The Lost Light cinematic poster"/><span>03 · WATCH</span><h3>Game trailer</h3><p>A cinematic introduction to the Source, the particle and the four worlds.</p><b>View trailer →</b></button>
         </div>
       </section>
@@ -286,7 +320,48 @@ export default function App(){
       {mobileRotate&&<div className="rotate-device-overlay"><span>↻</span><h2>Turn your device sideways</h2><p>The Lost Light is designed to be played in landscape.</p><button onClick={()=>setIsLandscape(true)}>Continue anyway</button></div>}
     </main>}
 
-    {page==='novel'&&<main className="novel-page"><div className="novel-topbar"><button className="back-crumb" onClick={()=>go('game-hub')}>← The Lost Light</button><span>THE LOST LIGHT · ILLUSTRATED NOVEL</span><button onClick={()=>go('settings')}>Reading settings ⚙</button></div><div className="novel-layout"><aside className="novel-contents"><p className="eyebrow">CONTENTS</p><h3>One continuous story</h3><div className="novel-act-list">{STORY_CHAPTERS.map(ch=><button key={ch.id} className={selectedChapterId===ch.id?'active':''} onClick={()=>{setSelectedChapterId(ch.id);setStoryBookmark(ch.id);window.scrollTo({top:0,behavior:'smooth'})}}><span>{ch.act}</span><b>{ch.title}</b></button>)}</div></aside><article className="novel-reader"><header className="novel-chapter-heading"><span className="eyebrow">{selectedChapter.act.toUpperCase()}</span><h1>{selectedChapter.title}</h1><p>{selectedChapter.subtitle}</p><span className="reading-time">APPROX. {selectedChapter.readingMinutes} MIN READ · {chapterProgress}% OF BOOK</span></header><div className="novel-body" style={{fontSize:storyFont}}>{selectedChapter.blocks.map(renderStoryBlock)}</div><div className="novel-chapter-footer"><button className="quiet-button" disabled={chapterIndex===0} onClick={()=>{setSelectedChapterId(STORY_CHAPTERS[Math.max(0,chapterIndex-1)].id);setStoryBookmark(STORY_CHAPTERS[Math.max(0,chapterIndex-1)].id);window.scrollTo({top:0,behavior:'smooth'})}}>← Previous</button><span>{chapterIndex+1} / {STORY_CHAPTERS.length}</span><button className="button button-primary" disabled={chapterIndex===STORY_CHAPTERS.length-1} onClick={()=>{setSelectedChapterId(STORY_CHAPTERS[Math.min(STORY_CHAPTERS.length-1,chapterIndex+1)].id);setStoryBookmark(STORY_CHAPTERS[Math.min(STORY_CHAPTERS.length-1,chapterIndex+1)].id);window.scrollTo({top:0,behavior:'smooth'})}}>Next chapter →</button></div><div className="novel-read-controls"><label>TEXT SIZE <input type="range" min="16" max="25" value={storyFont} onChange={e=>setStoryFont(Number(e.target.value))}/></label><button onClick={()=>setStoryBookmark(selectedChapterId)}>Bookmark chapter</button></div></article></div></main>}
+    {page==='novel'&&<main className="comic-reader-page">
+      <div className="comic-topbar">
+        <button className="back-crumb" onClick={()=>go('game-hub')}>← The Lost Light</button>
+        <span>HUMANIZE COMICS <i>×</i> THE LOST LIGHT</span>
+        <button onClick={()=>go('settings')}>Display settings ⚙</button>
+      </div>
+      <div className="comic-layout">
+        <aside className="comic-issue-rail">
+          <p className="eyebrow">THE STORY</p>
+          <h3>Read by <em>issue.</em></h3>
+          <div className="comic-issue-list">{STORY_CHAPTERS.map((chapter,index)=><button key={chapter.id} className={selectedChapterId===chapter.id?'active':''} onClick={()=>selectComicIssue(chapter.id)}>
+            <span>ISSUE {String(index+1).padStart(2,'0')} · {chapter.act.replace(' — ',' / ').toUpperCase()}</span>
+            <b>{chapter.title}</b>
+          </button>)}</div>
+          <div className="comic-bookmark-state"><span>READING PROGRESS</span><b>{chapterProgress}%</b><div><i style={{width:chapterProgress+'%'}}/></div></div>
+        </aside>
+        <section className="comic-reading-stage">
+          <header className="comic-issue-heading">
+            <div className="comic-publisher-line"><span>HUMANIZE ORIGINAL</span><span>ISSUE {String(chapterIndex+1).padStart(2,'0')}</span><span>ALL AGES</span></div>
+            <div className="comic-heading-copy"><p className="eyebrow">{selectedChapter.act.toUpperCase()}</p><h1>{selectedChapter.title}</h1><p>{selectedChapter.subtitle}</p></div>
+            <div className="comic-issue-mark" aria-hidden="true">✦<span>THE<br/>LOST<br/>LIGHT</span></div>
+          </header>
+          <div className="comic-paper">
+            <div className="comic-page-meta"><span>THE LOST LIGHT · {selectedChapter.title.toUpperCase()}</span><span>PAGE {String(comicPage+1).padStart(2,'0')} / {String(comicPageCount).padStart(2,'0')}</span></div>
+            <div className="comic-panels-grid" style={{fontSize:storyFont}}>
+              {comicPageBlocks.map((block,index)=>renderComicPanel(block,comicPage*comicPanelsPerPage+index))}
+            </div>
+            <div className="comic-page-footer"><span>KEEP TURNING THE PAGE</span><b>{String(comicPage+1).padStart(2,'0')}</b><span>THE LOST LIGHT</span></div>
+          </div>
+          <div className="comic-navigation">
+            <button className="comic-nav-button" disabled={chapterIndex===0&&comicPage===0} onClick={()=>comicPage>0?moveComicPage(-1):changeComicIssue(-1)}>← PREVIOUS</button>
+            <div className="comic-page-dots" aria-label={'Page '+(comicPage+1)+' of '+comicPageCount}>{Array.from({length:comicPageCount},(_,index)=><button key={index} aria-label={'Go to page '+(index+1)} className={comicPage===index?'active':''} onClick={()=>setComicPage(index)}/>)}</div>
+            <span className="comic-page-counter">{comicPage+1} / {comicPageCount}</span>
+            <button className="comic-nav-button next" onClick={()=>comicPage<comicPageCount-1?moveComicPage(1):changeComicIssue(1)} disabled={chapterIndex===STORY_CHAPTERS.length-1&&comicPage===comicPageCount-1}>{comicPage===comicPageCount-1?'NEXT ISSUE →':'NEXT PAGE →'}</button>
+          </div>
+          <div className="comic-reading-tools">
+            <label>TEXT SIZE <input type="range" min="16" max="25" value={storyFont} onChange={e=>setStoryFont(Number(e.target.value))}/></label>
+            <button onClick={()=>setStoryBookmark(selectedChapterId)}>☆ SAVE ISSUE</button>
+          </div>
+        </section>
+      </div>
+    </main>}
 
     {page==='trailer'&&<main className="trailer-page"><button className="back-crumb" onClick={()=>go('game-hub')}>← The Lost Light</button><section className="trailer-frame"><SceneImage src="/art/trailer-poster.svg" alt="The Lost Light cinematic trailer poster"/><div className="trailer-title"><span className="eyebrow">A HUMANIZE ORIGINAL GAME</span><h1>THE LOST LIGHT</h1><p>One particle. Four worlds. One journey.</p><span className="trailer-status">CINEMATIC TRAILER · FOOTAGE IN PRODUCTION</span></div></section><section className="trailer-storyboard"><p className="eyebrow">THE TRAILER JOURNEY</p><h2>From the first breath<br/><em>to a new beginning.</em></h2><div>{WORLDS.map((world,index)=><article key={world.id}><SceneImage src={WORLD_ART[world.id]} alt={world.name}/><span>SCENE 0{index+1}</span><b>{world.name}</b><p>{['A light wakes beneath ancient stone.','The forest remembers what was lost.','The ocean carries the signal upward.','The stars begin to connect again.'][index]}</p></article>)}</div><p className="production-note">The promotional video player is reserved here. Original gameplay capture and the final sound design mix are still required before a real video can be published.</p></section></main>}
 
