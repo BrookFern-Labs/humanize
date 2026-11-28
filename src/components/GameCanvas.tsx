@@ -116,35 +116,134 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
     const areas=level.areas?.length?level.areas:[{id:'world',title:'',subtitle:'',startX:0,endX:worldWidth,landmark:'sanctuary' as const}]
     areas.forEach((area,index)=>{
       const center=(area.startX+area.endX)/2
-      const aura=new THREE.Mesh(new THREE.CircleGeometry(250,64),basic(theme.glow,.045))
-      aura.position.set(center,worldY(280),-118)
+      const aura=new THREE.Mesh(new THREE.CircleGeometry(level.worldId==='beyond'?310:250,64),basic(theme.glow,level.worldId==='forest'?.055:.045))
+      aura.position.set(center,worldY(level.worldId==='deep'?310:280),-118)
       worldRoot.add(aura)
       atmosphericGlows.push(aura)
       const architecture=new THREE.Group()
       architecture.position.set(center,0,-48)
-      const archMaterial=basic(theme.glow,.19)
-      const accentMaterial=basic(theme.accent,.16)
-      const outerRing=new THREE.Mesh(new THREE.TorusGeometry(190,4,10,96),archMaterial)
-      outerRing.scale.y=.88
-      outerRing.position.set(0,worldY(330),0)
-      architecture.add(outerRing)
-      const innerRing=new THREE.Mesh(new THREE.TorusGeometry(145,2.1,8,80),accentMaterial)
-      innerRing.scale.y=.9
-      innerRing.position.set(0,worldY(330),-2)
-      architecture.add(innerRing)
-      for(let pillar=0;pillar<5;pillar++){
-        const px=-350+pillar*175
-        const height=125+(pillar%3)*46
-        const column=new THREE.Mesh(new THREE.CylinderGeometry(8,13,height,8),standard(theme.platform,theme.glow,.7,.25))
-        column.position.set(px,worldY(565-height/2),-8)
-        architecture.add(column)
-        const capital=new THREE.Mesh(new THREE.BoxGeometry(39,8,34),standard(theme.accent,theme.glow,.42,.3))
-        capital.position.set(px,worldY(565-height-6),-7)
-        architecture.add(capital)
+      const stone=standard(theme.platform,theme.deep,.7,.22)
+      const brightStone=standard(theme.accent,theme.glow,.42,.32)
+      const glowMaterial=basic(theme.glow,.42)
+      const accentMaterial=basic(theme.accent,.28)
+
+      if(level.worldId==='awakening'){
+        // Ancient sanctuary: broken arches, carved pillars and a sealed circular sigil.
+        const outerRing=new THREE.Mesh(new THREE.TorusGeometry(190,4,10,96),basic(theme.glow,.22))
+        outerRing.scale.y=.88
+        outerRing.position.set(0,worldY(330),0)
+        architecture.add(outerRing)
+        const innerRing=new THREE.Mesh(new THREE.TorusGeometry(145,2.1,8,80),accentMaterial)
+        innerRing.scale.y=.9
+        innerRing.position.set(0,worldY(330),-2)
+        architecture.add(innerRing)
+        for(let pillar=0;pillar<5;pillar++){
+          const px=-350+pillar*175
+          const height=125+(pillar%3)*46
+          const column=new THREE.Mesh(new THREE.CylinderGeometry(8,13,height,8),stone)
+          column.position.set(px,worldY(565-height/2),-8)
+          architecture.add(column)
+          const capital=new THREE.Mesh(new THREE.BoxGeometry(39,8,34),brightStone)
+          capital.position.set(px,worldY(565-height-6),-7)
+          architecture.add(capital)
+          const rune=new THREE.Mesh(new THREE.TorusGeometry(12,1.3,6,32),glowMaterial)
+          rune.position.set(px,worldY(565-height+22),2)
+          architecture.add(rune)
+        }
+        const seal=new THREE.Mesh(new THREE.TorusGeometry(index===3?74:58,2,8,64),basic(theme.glow,.28))
+        seal.position.set(0,worldY(250),-18)
+        architecture.add(seal)
+      }else if(level.worldId==='forest'){
+        // Forgotten Forest: enormous trunks, layered crowns, hanging roots and firefly blooms.
+        for(let tree=0;tree<5;tree++){
+          const x=-365+tree*180
+          const scale=.78+(tree%3)*.16
+          const trunk=new THREE.Mesh(new THREE.CylinderGeometry(10*scale,20*scale,280*scale,9),standard(0x385842,0x14271d,.82,.05))
+          trunk.position.set(x,worldY(420),-8)
+          architecture.add(trunk)
+          for(let crown=0;crown<4;crown++){
+            const canopy=new THREE.Mesh(new THREE.IcosahedronGeometry((49+(crown%2)*14)*scale,2),standard(crown%2?0x2c6849:0x3c845d,0x123a24,.9,.02))
+            canopy.position.set(x+(crown-1.5)*26*scale,worldY(250+(crown%2)*38),-14-crown*2)
+            canopy.scale.set(1.1,.86,1)
+            architecture.add(canopy)
+          }
+          const root=new THREE.Mesh(new THREE.TorusGeometry(34*scale,5*scale,7,28,Math.PI*1.25),standard(0x6a8050,0x273c24,.9,.02))
+          root.rotation.z=Math.PI
+          root.position.set(x,worldY(551),-2)
+          architecture.add(root)
+        }
+        for(let bloom=0; bloom<9; bloom++){
+          const flower=new THREE.Mesh(new THREE.SphereGeometry(3+(bloom%3),10,8),new THREE.MeshBasicMaterial({color:bloom%2?0xe8dba2:theme.glow}))
+          flower.position.set(-390+(bloom*91)%780,worldY(330+(bloom*47)%190),18)
+          architecture.add(flower)
+        }
+      }else if(level.worldId==='deep'){
+        // The Deep: coral towers, shell arches, luminous anemones and drifting bubbles.
+        for(let reef=0;reef<6;reef++){
+          const x=-385+reef*154
+          const height=105+(reef%3)*42
+          const coral=new THREE.Mesh(new THREE.ConeGeometry(24+(reef%2)*8,height,7),standard(reef%2?0x236879:0x1a5269,0x0b3546,.52,.12))
+          coral.position.set(x,worldY(565-height/2),-12)
+          architecture.add(coral)
+          for(let branch=0;branch<3;branch++){
+            const stem=new THREE.Mesh(new THREE.CylinderGeometry(3,6,62,6),standard(0x3b9b9f,0x12565c,.42,.18))
+            stem.position.set(x+(branch-1)*17,worldY(495-branch*19),-5)
+            stem.rotation.z=(branch-1)*-.28
+            architecture.add(stem)
+            const tip=new THREE.Mesh(new THREE.SphereGeometry(9,12,10),new THREE.MeshStandardMaterial({color:theme.glow,emissive:theme.glow,emissiveIntensity:.52,roughness:.3}))
+            tip.position.set(x+(branch-1)*28,worldY(458-branch*22),-4)
+            architecture.add(tip)
+          }
+        }
+        for(let arch=0;arch<3;arch++){
+          const reefArc=new THREE.Mesh(new THREE.TorusGeometry(86+arch*26,3,8,60,Math.PI),basic(arch===1?theme.glow:theme.accent,.28))
+          reefArc.rotation.z=Math.PI
+          reefArc.scale.y=.82
+          reefArc.position.set(-220+arch*220,worldY(360+arch*22),-25)
+          architecture.add(reefArc)
+        }
+        for(let bubble=0;bubble<14;bubble++){
+          const orb=new THREE.Mesh(new THREE.SphereGeometry(3+(bubble%4),10,8),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.32}))
+          orb.position.set(-400+(bubble*61)%800,worldY(155+(bubble*79)%350),-30)
+          architecture.add(orb)
+        }
+      }else{
+        // Beyond: fractured celestial rocks, orbit rings and a star-map suspended in space.
+        const planet=new THREE.Mesh(new THREE.SphereGeometry(78,32,24),new THREE.MeshStandardMaterial({color:0x33345e,emissive:0x211d4e,emissiveIntensity:.42,roughness:.72,metalness:.12}))
+        planet.position.set(0,worldY(260),-38)
+        architecture.add(planet)
+        const planetHalo=new THREE.Mesh(new THREE.TorusGeometry(116,3,8,90),basic(theme.accent,.42))
+        planetHalo.rotation.x=Math.PI/2.8
+        planetHalo.rotation.y=-.28
+        planetHalo.position.copy(planet.position)
+        architecture.add(planetHalo)
+        for(let rock=0;rock<8;rock++){
+          const x=-390+(rock*103)%780
+          const y=120+(rock*67)%330
+          const asteroid=new THREE.Mesh(new THREE.DodecahedronGeometry(18+(rock%4)*7,1),standard(rock%2?0x55527f:0x39395f,0x25214f,.88,.12))
+          asteroid.position.set(x,worldY(y),-18-(rock%3)*9)
+          asteroid.rotation.set(rock*.31,rock*.57,rock*.19)
+          architecture.add(asteroid)
+          const shard=new THREE.Mesh(new THREE.OctahedronGeometry(4+(rock%3)*2,1),new THREE.MeshStandardMaterial({color:theme.glow,emissive:theme.glow,emissiveIntensity:.82,roughness:.2}))
+          shard.position.set(x+16,worldY(y-21),-12)
+          architecture.add(shard)
+        }
+        for(let orbit=0;orbit<3;orbit++){
+          const ring=new THREE.Mesh(new THREE.TorusGeometry(150+orbit*54,1.8,6,96),basic(orbit===1?theme.glow:theme.accent,.3))
+          ring.rotation.set(.25+orbit*.28,.4+orbit*.17,orbit*.62)
+          ring.position.set(0,worldY(315),-20-orbit*4)
+          architecture.add(ring)
+        }
+        const constellationPoints=[[-260,180],[-155,240],[-35,175],[95,230],[210,145],[300,205]]
+        const linePoints:number[]=[]
+        for(let point=0;point<constellationPoints.length-1;point++){
+          const a=constellationPoints[point],b=constellationPoints[point+1]
+          linePoints.push(a[0],worldY(a[1]),-9,b[0],worldY(b[1]),-9)
+        }
+        const constellationGeometry=new THREE.BufferGeometry()
+        constellationGeometry.setAttribute('position',new THREE.Float32BufferAttribute(linePoints,3))
+        architecture.add(new THREE.LineSegments(constellationGeometry,new THREE.LineBasicMaterial({color:theme.glow,transparent:true,opacity:.38})))
       }
-      const seal=new THREE.Mesh(new THREE.TorusGeometry(index===3?74:58,2,8,64),basic(theme.glow,.2))
-      seal.position.set(0,worldY(250),-18)
-      architecture.add(seal)
       worldRoot.add(architecture)
     })
 
@@ -178,7 +277,6 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
       const group=new THREE.Group()
       const height=Math.max(9,platform.h)
       const body=new THREE.Mesh(new THREE.BoxGeometry(platform.w,height,72),standard(theme.platform,theme.deep,.36,.38))
-      body.position.y=0
       group.add(body)
       const top=new THREE.Mesh(new THREE.BoxGeometry(Math.max(4,platform.w-3),3,74),basic(theme.glow,.7))
       top.position.set(0,height/2+1.5,0)
@@ -186,6 +284,38 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
       const underside=new THREE.Mesh(new THREE.BoxGeometry(Math.max(4,platform.w-10),2,66),basic(0x07111e,.35))
       underside.position.set(0,-height/2+1,0)
       group.add(underside)
+      if(level.worldId==='forest'){
+        const moss=new THREE.Mesh(new THREE.BoxGeometry(Math.max(8,platform.w-8),4,74),standard(0x4f9365,0x245d3d,.94,.02))
+        moss.position.set(0,height/2+3,1)
+        group.add(moss)
+        for(let tuft=0;tuft<Math.min(5,Math.floor(platform.w/80));tuft++){
+          const leaf=new THREE.Mesh(new THREE.ConeGeometry(7,20,5),standard(0x7da86a,0x386b46,.82,.02))
+          leaf.position.set(-platform.w/2+22+tuft*63,height/2+11,22)
+          leaf.rotation.z=-.18+(tuft%2)*.36
+          group.add(leaf)
+        }
+      }else if(level.worldId==='deep'){
+        const reefRim=new THREE.Mesh(new THREE.BoxGeometry(Math.max(8,platform.w-6),2,74),basic(0x6ce3df,.8))
+        reefRim.position.set(0,height/2+2,0)
+        group.add(reefRim)
+        const coral=new THREE.Mesh(new THREE.ConeGeometry(7,22,6),standard(0x2a8f98,0x0d5968,.52,.2))
+        coral.position.set(-platform.w/2+24,height/2+13,22)
+        group.add(coral)
+        const bubble=new THREE.Mesh(new THREE.SphereGeometry(4,12,10),basic(0xa7f3ff,.58))
+        bubble.position.set(platform.w/2-26,height/2+15,-18)
+        group.add(bubble)
+      }else if(level.worldId==='beyond'){
+        const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(10,1),new THREE.MeshStandardMaterial({color:theme.glow,emissive:theme.glow,emissiveIntensity:.42,metalness:.32,roughness:.18}))
+        crystal.position.set(-platform.w/2+24,height/2+12,23)
+        group.add(crystal)
+        const star=new THREE.Mesh(new THREE.TorusGeometry(9,1.2,6,32),basic(theme.accent,.75))
+        star.position.set(platform.w/2-24,height/2+8,-22)
+        group.add(star)
+      }else{
+        const rune=new THREE.Mesh(new THREE.TorusGeometry(8,1.2,6,24),basic(theme.accent,.58))
+        rune.position.set(-platform.w/2+19,height/2+3,27)
+        group.add(rune)
+      }
       group.position.set(platform.x+platform.w/2,worldY(platform.y+platform.h/2),18)
       worldRoot.add(group)
       platformVisuals.push({group,width:platform.w,height:platform.h})
