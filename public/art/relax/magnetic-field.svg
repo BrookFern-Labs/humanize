@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Magnetic Field — The Suspended Chamber</title><desc id="desc">A monumental stone observatory with suspended fragments and visible invisible-force paths.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#081a22"/><stop offset=".55" stop-color="#16434a"/><stop offset="1" stop-color="#071720"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16434a"/><stop offset="1" stop-color="#071720"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#b6f4e9" stop-opacity=".95"/><stop offset=".55" stop-color="#70c9c1" stop-opacity=".3"/><stop offset="1" stop-color="#70c9c1" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6f4e9" stop-opacity=".02"/><stop offset=".7" stop-color="#b6f4e9" stop-opacity=".18"/><stop offset="1" stop-color="#b6f4e9" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="900" cy="320" rx="340" ry="245" fill="#70c9c1" opacity=".11" filter="url(#soft)"/>
+<path d="M0 580 V320 Q0 170 190 170 Q380 170 380 320 V580Z M1220 580 V315 Q1220 125 1410 125 Q1600 125 1600 315 V580Z" fill="#092b35"/><path d="M60 560 V330 Q60 235 190 235 Q320 235 320 330 V560Z M1280 560 V330 Q1280 215 1410 215 Q1540 215 1540 330 V560Z" stroke="#497b7d" fill="none" stroke-width="24"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#071720" opacity=".52"/>
+<g fill="#2a4e53" stroke="#8ac9c1" stroke-opacity=".3" stroke-width="4"><path d="M320 620 L370 420 L500 420 L545 620Z"/><path d="M1040 620 L1090 390 L1220 390 L1270 620Z"/></g><g fill="none" stroke="#8fe5d9" stroke-width="3" opacity=".38"><ellipse cx="800" cy="370" rx="360" ry="100"/><ellipse cx="800" cy="370" rx="260" ry="72"/><ellipse cx="800" cy="370" rx="160" ry="43"/></g>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 760 Q190 685 400 760 T800 755 T1200 735 T1600 770 L1600 900 L0 900Z" fill="#06161e"/><g fill="#7b918f"><path d="M495 560 L550 505 L610 550 L575 610Z"/><path d="M760 465 L810 400 L875 455 L840 520Z"/><path d="M1000 575 L1060 510 L1125 565 L1080 625Z"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#b6f4e9" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M740 0 L845 0 L540 710 L470 710Z" fill="url(#beam)"/>
+<path d="M915 0 L998 0 L805 665 L755 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="900" cy="320" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="900" cy="320" r="34" fill="url(#glow)"/><circle cx="900" cy="320" r="8" fill="#fff"/>
+<circle cx="900" cy="320" r="19" stroke="#b6f4e9" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M878 338 Q790 390 700 362 T575 398" stroke="#b6f4e9" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M878 338 Q790 390 700 362 T575 398" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
