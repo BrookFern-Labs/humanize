@@ -98,12 +98,6 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
 
     const basic=(color:number,opacity=1)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity>=1})
     const standard=(color:number,emissive=0,roughness=.42,metalness=.22)=>new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:emissive?0.55:0,roughness,metalness})
-    const makeMesh=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number)=>{
-      const mesh=new THREE.Mesh(geometry,material)
-      mesh.position.set(x,y,z)
-      scene.add(mesh)
-      return mesh
-    }
     const worldRoot=new THREE.Group()
     scene.add(worldRoot)
 
@@ -397,7 +391,7 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
       animate(visual.core.scale,{x:1.7,y:1.7,z:1.7,duration:.24,yoyo:true,repeat:1})
     }
 
-    const draw=(dt:number)=>{
+    const draw=()=>{
       const time=visualTime
       const visibleWidth=VIEW_HEIGHT*Math.max(1,host.clientWidth)/Math.max(1,host.clientHeight)
       const desiredCamera=clamp(state.player.x+visibleWidth*.08,visibleWidth/2,Math.max(visibleWidth/2,worldWidth-visibleWidth/2))
@@ -439,11 +433,13 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
         if(collected&&!lastCollected[index]){
           lastCollected[index]=true
           if(motionRef.current){
-            gsap.to(visual.group.scale,{x:.01,y:.01,z:.01,duration:.3,ease:'back.in(1.6)'})
+            gsap.to(visual.group.scale,{x:.01,y:.01,z:.01,duration:.3,ease:'back.in(1.6)',onComplete:()=>{visual.group.visible=false}})
             gsap.to(playerGroup.scale,{x:1.22,y:1.22,z:1.22,duration:.12,yoyo:true,repeat:1,ease:'power2.out'})
           }else visual.group.visible=false
         }
-        visual.group.visible=!collected&&revealed
+        if(!collected){
+          visual.group.visible=revealed
+        }
         if(!collected&&revealed){
           visual.group.position.y=worldY(fragment.y)+Math.sin(time*2.5+index)*5
           visual.crystal.rotation.y=time*.72+index
@@ -562,7 +558,7 @@ export default function GameCanvas({ level,input,paused,soundEffects,reducedMoti
           updateClock=0
         }
       }
-      draw(dt)
+      draw()
       frameId=requestAnimationFrame(tick)
     }
     frameId=requestAnimationFrame(tick)
