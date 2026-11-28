@@ -53,6 +53,14 @@ export default function App(){
     return ()=>gsap.killTweensOf(activeMain)
   },[page,reducedMotion])
 
+  useEffect(()=>{
+    if(page!=='novel'||reducedMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const panels=gsap.utils.toArray<HTMLElement>('.comic-panel')
+    if(!panels.length)return
+    gsap.fromTo(panels,{autoAlpha:0,y:18,scale:.985},{autoAlpha:1,y:0,scale:1,duration:.42,stagger:.075,ease:'power3.out',clearProps:'transform'})
+    return ()=>gsap.killTweensOf(panels)
+  },[page,comicPage,selectedChapterId,reducedMotion])
+
   const selectedWorld=WORLDS.find(w=>w.id===selectedWorldId)??WORLDS[0]
   const selectedLevel=getLevel(selectedLevelId)??LEVELS[0]
   const playingLevel=playingLevelId?getLevel(playingLevelId):undefined
@@ -261,8 +269,8 @@ export default function App(){
         <SceneImage src={GAME_RECORD.keyArt} alt="The Lost Light key art" className="feature-art"/>
       </section>
       <section className="home-story">
-        <SceneImage src="/art/novel/prologue.svg" alt="The first scene of The Lost Light novel"/>
-        <div><p className="eyebrow">AN ILLUSTRATED CINEMATIC NOVEL</p><h2>A story to<br/><em>get lost in.</em></h2><p>Long-form prose, cinematic illustrations, sequential comic panels and characters with their own voices.</p><button className="text-action" onClick={()=>openNovel('prologue')}>Open the storybook ↗</button></div>
+        <SceneImage src="/art/novel/prologue.svg" alt="The Lost Light comic opening artwork"/>
+        <div><p className="eyebrow">THE LOST LIGHT · COMIC SERIES</p><h2>A story to<br/><em>get lost in.</em></h2><p>Follow the adventure frame by frame, with illustrated scenes, narration boxes and expressive character dialogue.</p><button className="text-action" onClick={()=>openNovel('prologue')}>Read the comic ↗</button></div>
       </section>
     </main>}
 
@@ -286,7 +294,7 @@ export default function App(){
         <p className="eyebrow">THREE WAYS INTO THE SAME STORY</p><h2>Choose your <em>journey.</em></h2>
         <div className="game-experience-grid">
           <button className="game-experience" onClick={()=>go('worlds')}><SceneImage src="/art/worlds/awakening.svg" alt="Awakening world"/><span>01 · PLAY</span><h3>Adventure</h3><p>Four worlds. Forty levels. Explore, solve and restore.</p><b>Enter the world →</b></button>
-          <button className="game-experience" onClick={()=>openNovel('prologue')}><SceneImage src="/art/novel/prologue.svg" alt="Comic book opening"/><span>02 · READ</span><h3>Illustrated novel</h3><p>The complete story told through sequential comic-book panels, expressive dialogue and cinematic artwork.</p><b>Read the comic →</b></button>
+          <button className="game-experience" onClick={()=>openNovel('prologue')}><SceneImage src="/art/novel/prologue.svg" alt="Comic book opening"/><span>02 · READ</span><h3>Comic book</h3><p>The Lost Light story in sequential comic pages, speech bubbles, caption boxes and cinematic artwork.</p><b>Read the comic →</b></button>
           <button className="game-experience" onClick={()=>go('trailer')}><SceneImage src="/art/trailer-poster.svg" alt="The Lost Light cinematic poster"/><span>03 · WATCH</span><h3>Game trailer</h3><p>A cinematic introduction to the Source, the particle and the four worlds.</p><b>View trailer →</b></button>
         </div>
       </section>
