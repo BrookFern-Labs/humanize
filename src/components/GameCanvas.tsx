@@ -29,6 +29,12 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
     let pulseLatch=false
     let gravityLatch=false
     const keys=new Set<string>()
+    let pointerDown=false
+    let pointerStartX=0
+    let pointerStartY=0
+    let pointerAxis=0
+    let pointerCharge=false
+    let tapJumpTimer=0
     const keyDown=(event:KeyboardEvent)=>{const key=event.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' ','e','q','p','g','shift'].includes(key)){keys.add(key);event.preventDefault()}}
     const keyUp=(event:KeyboardEvent)=>keys.delete(event.key.toLowerCase())
     window.addEventListener('keydown',keyDown)
@@ -77,6 +83,35 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
       const observer=new ResizeObserver(resize)
       observer.observe(host)
       resize()
+      const pointerDownHandler=(event:PointerEvent)=>{
+        pointerDown=true
+        pointerStartX=event.clientX
+        pointerStartY=event.clientY
+        pointerAxis=0
+        pointerCharge=false
+        try{host.setPointerCapture(event.pointerId)}catch{}
+      }
+      const pointerMoveHandler=(event:PointerEvent)=>{
+        if(!pointerDown)return
+        const dx=event.clientX-pointerStartX
+        const dy=event.clientY-pointerStartY
+        if(Math.abs(dx)>12||Math.abs(dy)>12)pointerAxis=Math.max(-1,Math.min(1,dx/58))
+        if(level.ability==='attraction'||level.ability==='multi')pointerCharge=performance.now()-pointerStartedAt>550
+      }
+      let pointerStartedAt=0
+      const pointerUpHandler=(event:PointerEvent)=>{
+        if(!pointerDown)return
+        const dx=event.clientX-pointerStartX
+        const dy=event.clientY-pointerStartY
+        if(Math.hypot(dx,dy)<18)tapJumpTimer=.18
+        pointerDown=false
+        pointerAxis=0
+        pointerCharge=false
+      }
+      host.addEventListener('pointerdown',pointerDownHandler)
+      host.addEventListener('pointermove',pointerMoveHandler)
+      host.addEventListener('pointerup',pointerUpHandler)
+      host.addEventListener('pointercancel',pointerUpHandler)
 
       const draw=()=>{
         const t=state.elapsed
@@ -95,6 +130,13 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
         for(let i=0;i<12;i++){
           const x=i*86+Math.sin(t*.24+i)*8
           environment.moveTo(x,565).lineTo(x+25,VIEW_HEIGHT).stroke({color:levelTheme(level.worldId).accent,alpha:.08,width:1})
+        }
+        if(level.mechanic==='beam'){
+          const route=[{x:24,y:505},...level.switches,{x:level.exit.x,y:level.exit.y}]
+          for(let i=0;i<route.length-1;i++){
+            environment.moveTo(route[i].x,route[i].y).lineTo(route[i+1].x,route[i+1].y).stroke({color:levelTheme(level.worldId).glow,alpha:state.pulseComplete?.72:.2,width:state.pulseComplete?4:2})
+          }
+          if(state.pulseComplete)environment.circle(level.exit.x,level.exit.y,46).stroke({color:levelTheme(level.worldId).glow,alpha:.55,width:3})
         }
         if(level.current>0){
           for(let i=0;i<3;i++){
@@ -187,9 +229,11 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
       app.ticker.add((ticker)=>{
         const dt=Math.min(ticker.deltaTime/60,.035)
         const currentInput={...inputRef.current}
-        currentInput.left=currentInput.left||keys.has('arrowleft')||keys.has('a')
-        currentInput.right=currentInput.right||keys.has('arrowright')||keys.has('d')
-        currentInput.jump=currentInput.jump||keys.has('arrowup')||keys.has('w')||keys.has(' ')
+        currentInput.left=currentInput.left||keys.has('arrowleft')||keys.has('a')||pointerAxis<-.15
+        currentInput.right=currentInput.right||keys.has('arrowright')||keys.has('d')||pointerAxis>.15
+        currentInput.jump=currentInput.jump||keys.has('arrowup')||keys.has('w')||keys.has(' ')||tapJumpTimer>0
+        tapJumpTimer=Math.max(0,tapJumpTimer-dt)
+        currentInput.charge=currentInput.charge||pointerCharge
         currentInput.action=currentInput.action||keys.has('e')
         currentInput.charge=currentInput.charge||keys.has('q')
         currentInput.pulse=currentInput.pulse||keys.has('p')
