@@ -2,7 +2,19 @@
 
 **Games · Illustrated stories · Relaxation**
 
-Humanize is a platform for immersive browser games, cinematic illustrated storytelling and quiet interactive environments. The first game is **The Lost Light**.
+Humanize is a platform for immersive browser games, cinematic comic storytelling and quiet interactive environments. The common Humanize homepage and every product section share one illustrated fantasy design system. The first game is **The Lost Light**.
+
+**Studio:** BrookFern Labs  
+**Contact:** brookfern7@gmail.com
+
+## Visual design system
+
+- Shared Humanize navigation and studio identity across all standard product pages
+- Cinematic fantasy homepage with featured experiences, journey progress and world collections
+- Deep navy and midnight-teal surfaces, cyan light accents, warm gold details, framed artwork and serif display typography
+- Consistent design treatment across game library, game hub, world maps, levels, relaxation, collections, comic reader, About and settings
+- Dedicated game comic dashboard with game navigation, issue list, comic page, chapter information and page thumbnails
+- Studio identity and contact details: BrookFern Labs · brookfern7@gmail.com
 
 ## Platform
 
@@ -10,7 +22,7 @@ Humanize is a platform for immersive browser games, cinematic illustrated storyt
 - **Games** — game catalogue. Each game has its own hub, playable experience, story and trailer.
 - **Relaxation** — ten standalone interactive environments with adaptive ambient sound.
 - **Collections** — favourites, saved story chapters, game discoveries and relaxation moments.
-- **About** — Humanize's creative vision and platform information.
+- **About** — Humanize's creative vision, BrookFern Labs studio information and contact.
 
 ## The Lost Light
 
@@ -42,7 +54,7 @@ The current area platform layouts, hazards and fragments are data-driven and gen
 
 ## Comic book
 
-The Lost Light story is presented as a sequential comic-book reader rather than a prose novel. Each issue is split into numbered pages with framed artwork, narration boxes, speech and thought bubbles, cinematic transition panels, issue navigation, page controls and saved reading progress.
+The Lost Light story is presented as a sequential comic-book reader rather than a prose novel. The reader sits inside the game dashboard with the shared Humanize header, a game navigation rail, issue list, framed comic page, chapter details and page thumbnails. Each issue is split into numbered pages with artwork, narration boxes, speech and thought bubbles, cinematic transition panels, issue navigation, page controls and saved reading progress.
 
 **Content status:** the opening prologue has the most developed scene and dialogue sequence. The remaining issues currently use narrative outlines and sample scene blocks, with world artwork reused as panel backdrops. Original sequential artwork for every panel, expanded dialogue and optional voice performances remain production work.
 
