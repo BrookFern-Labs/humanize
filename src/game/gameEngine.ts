@@ -99,7 +99,6 @@ export function getExitReady(level:LevelDef,state:GameState) {
 export function getObjectiveStatus(level:LevelDef,state:GameState) {
   if (state.finished) return 'The portal is open.'
   const count = state.collected.filter(Boolean).length
-  if (count < level.requiredLights) return `Find ${level.requiredLights-count} more light fragment${level.requiredLights-count===1?'':'s'}`
   const nextGateIndex=state.areaGates.findIndex(open=>!open)
   if(nextGateIndex>=0){
     const gate=level.areaGates?.[nextGateIndex]
@@ -109,6 +108,7 @@ export function getObjectiveStatus(level:LevelDef,state:GameState) {
       return missing>0?`${gate.label}: find ${missing} more fragment${missing===1?'':'s'} in this area`:`${gate.label}: press ACTION to open the way`
     }
   }
+  if (count < level.requiredLights) return `Find ${level.requiredLights-count} more light fragment${level.requiredLights-count===1?'':'s'}`
   const missing = state.switches.filter((value)=>!value).length
   if (missing) return level.mechanic==='echo' ? `Repeat the echo pattern · ${state.echoStep}/${level.switches.length}` : `Activate ${missing} more node${missing===1?'':'s'}`
   if (level.mechanic==='bridge'&&!state.bridgeActive) return 'Hold CHARGE to form the bridge'
