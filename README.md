@@ -40,11 +40,11 @@ The player must gather at least two fragments in each of the first three areas a
 
 The current area platform layouts, hazards and fragments are data-driven and generated for the ten Awakening levels. This is an initial multi-area progression pass. Reachability, difficulty, camera feel, mobile controls and actual level duration still require human playtesting; the configured 7-minute target is not a measured playtime result.
 
-## Illustrated novel
+## Comic book
 
-The Lost Light story is a single continuous novel shared with the game, arranged as a prologue, four acts and an epilogue. The reader supports narration, character dialogue, cinematic scene illustrations, chapter navigation, reading progress and bookmarks.
+The Lost Light story is presented as a sequential comic-book reader rather than a prose novel. Each issue is split into numbered pages with framed artwork, narration boxes, speech and thought bubbles, cinematic transition panels, issue navigation, page controls and saved reading progress.
 
-**Content status:** the opening prologue is drafted and the remaining chapters currently have narrative outlines and sample scene blocks. The complete long-form manuscript, finished dialogue, original sequential comic panels and optional voice performances are still production work.
+**Content status:** the opening prologue has the most developed scene and dialogue sequence. The remaining issues currently use narrative outlines and sample scene blocks, with world artwork reused as panel backdrops. Original sequential artwork for every panel, expanded dialogue and optional voice performances remain production work.
 
 ## Relaxation
 
@@ -69,7 +69,7 @@ Humanize uses ambient instrumental soundscapes and environmental effects, not so
 
 ## Visual assets
 
-The feature branch includes original SVG scene foundations for the global homepage, four worlds, ten Relax environments, the game hub and opening novel scenes. These are first-pass stylized environment illustrations, not final high-detail cinematic 3D or finished comic artwork. Production-grade environment paintings, character animation, sequential comic panels and the actual trailer are still required.
+The feature branch includes original SVG scene foundations for the global homepage, four worlds, ten Relax environments, the game hub and opening comic scenes. These are first-pass stylized environment illustrations, not final high-detail cinematic 3D or finished sequential comic artwork. Production-grade environment paintings, character animation, sequential comic panels and the actual trailer are still required.
 
 ## Technology
 
@@ -100,7 +100,7 @@ npm run lint
 
 ## Implementation status
 
-This branch is the first platform-foundation milestone. It separates the global Humanize site from game-specific hubs and establishes the 40-level catalogue, ten Relax catalogue entries, story reader structure, ambient audio profiles, immersive page flows and scene-asset paths.
+This branch is the first platform-foundation milestone. It separates the global Humanize site from game-specific hubs and establishes the 40-level catalogue, ten Relax catalogue entries, comic reader structure, ambient audio profiles, immersive page flows and scene-asset paths.
 
 The implementation is not yet a finished game release. The Lost Light gameplay renderer now uses a Three.js orthographic 3D scene with layered architecture, lit materials, crystals, gates, portals and atmospheric particles. GSAP animates camera follow, level entry and interaction feedback; reduced-motion settings bypass non-essential motion. Remaining production milestones include:
 
