@@ -26,7 +26,7 @@ export default function App(){
   const [paused,setPaused]=useState(false)
   const [rewards,setRewards]=useState<GameRewards|null>(null)
   const [gameInput,setGameInput]=useState<GameInput>(EMPTY_INPUT)
-  const [gameInfo,setGameInfo]=useState({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:''})
+  const [gameInfo,setGameInfo]=useState({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:'',areaName:''})
   const [selectedRelaxId,setSelectedRelaxId]=useState<RelaxExperience>('particle-pop')
   const [selectedChapterId,setSelectedChapterId]=useState('prologue')
   const [storyFont,setStoryFont]=useState(19)
@@ -125,12 +125,12 @@ export default function App(){
   const startLevel=async()=>{
     if(!selectedLevel)return
     setPlayingLevelId(selectedLevel.id);setPaused(false);setRewards(null);setRevision(v=>v+1)
-    setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:selectedLevel.objective})
+    setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:selectedLevel.objective,areaName:selectedLevel.areas?.[0]?.title??''})
     setGameInput(EMPTY_INPUT);setPage('play')
     await requestImmersive()
   }
   const completeLevel=(value:GameRewards)=>{setRewards(value);setPaused(false);setGameInput(EMPTY_INPUT)}
-  const restartLevel=()=>{setRewards(null);setPaused(false);setRevision(v=>v+1);setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:playingLevel?.objective??''});setGameInput(EMPTY_INPUT)}
+  const restartLevel=()=>{setRewards(null);setPaused(false);setRevision(v=>v+1);setGameInfo({collected:0,deaths:0,energy:0,notice:'',exitReady:false,objective:playingLevel?.objective??'',areaName:playingLevel?.areas?.[0]?.title??''});setGameInput(EMPTY_INPUT)}
   const claimRewards=async()=>{
     if(!playingLevel||!rewards)return
     const completed=progress.completedLevels.includes(playingLevel.id)?progress.completedLevels:[...progress.completedLevels,playingLevel.id]
@@ -265,14 +265,14 @@ export default function App(){
     {page==='briefing'&&<main className="content-page briefing-page"><button className="back-crumb" onClick={()=>go('levels')}>← Back to {selectedWorld.name}</button><section className="briefing-hero" style={{backgroundImage:"linear-gradient(90deg,rgba(4,14,22,.92),rgba(4,14,22,.42)),url('"+WORLD_ART[selectedWorld.id]+"')"}}><span className="eyebrow">{WORLD_ACT[selectedWorld.id]} · LEVEL {String(selectedLevel.number).padStart(2,'0')}</span><h1>{selectedLevel.title}</h1><p>{selectedLevel.story}</p></section><div className="briefing-columns"><section><p className="eyebrow">THE OBJECTIVE</p><h2>{selectedLevel.objective}</h2><p>{selectedLevel.tutorial}</p></section><aside><span className="eyebrow">YOUR FIRST JOURNEY</span><b>{selectedLevel.targetMinutes??6}–{(selectedLevel.targetMinutes??6)+1} minutes</b><span className="difficulty">DIFFICULTY {selectedLevel.difficulty??2}/5</span><button className="button button-primary" onClick={()=>void startLevel()}>Enter level ↗</button></aside></div></main>}
 
     {page==='play'&&playingLevel&&<main className="immersive-game">
-      <div className="immersive-game-top"><button onClick={()=>{setPaused(true);setGameInput(EMPTY_INPUT)}}>Ⅱ <span>PAUSE</span></button><div><span>{selectedWorld.name.toUpperCase()} · LEVEL {String(playingLevel.number).padStart(2,'0')}</span><b>{playingLevel.title}</b></div><span>✧ {gameInfo.collected}/{playingLevel.fragments.length}</span></div>
+      <div className="immersive-game-top"><button onClick={()=>{setPaused(true);setGameInput(EMPTY_INPUT)}}>Ⅱ <span>PAUSE</span></button><div><span>{selectedWorld.name.toUpperCase()} · LEVEL {String(playingLevel.number).padStart(2,'0')}{gameInfo.areaName?' · '+gameInfo.areaName.toUpperCase():''}</span><b>{playingLevel.title}</b></div><span>✧ {gameInfo.collected}/{playingLevel.fragments.length}</span></div>
       <div className="immersive-objective">{gameInfo.objective||playingLevel.objective}</div>
       <div className="game-stage-shell" style={{backgroundImage:"linear-gradient(rgba(4,15,23,.23),rgba(4,15,23,.46)),url('"+WORLD_ART[playingLevel.worldId]+"')"}}>
         <GameCanvas key={playingLevel.id+'-'+revision} level={playingLevel} input={gameInput} paused={paused} soundEffects={effectsOn} onUpdate={setGameInfo} onComplete={completeLevel}/>
         {rewards&&<div className="game-result-overlay"><div className="game-result-card"><span className="eyebrow">A WORLD REMEMBERS</span><h2>{playingLevel.title}</h2><p>{playingLevel.after}</p><Stars count={rewards.total}/><b>+{rewards.total} light fragments</b><button className="button button-primary" onClick={()=>void claimRewards()}>Continue journey →</button><button className="quiet-button" onClick={restartLevel}>Replay level</button></div></div>}
         {paused&&!rewards&&<div className="game-pause-overlay"><div className="game-pause-card"><p className="eyebrow">TAKE YOUR TIME</p><h2>Paused.</h2><p>Your light is safe. Come back when you're ready.</p><button className="button button-primary" onClick={()=>setPaused(false)}>Resume</button><button className="quiet-button" onClick={restartLevel}>Restart level</button><button className="quiet-button" onClick={()=>{setPage('levels');setPlayingLevelId(null);setPaused(false);void leaveImmersive()}}>Return to level map</button></div></div>}
       </div>
-      <div className="touch-controls"><div>{mobileControl('left','LEFT','←')}{mobileControl('right','RIGHT','→')}</div><div>{playingLevel.ability&&['pulse','multi'].includes(playingLevel.ability)&&mobileControl('pulse','PULSE','✧')}{playingLevel.ability&&['attraction','multi'].includes(playingLevel.ability)&&mobileControl('charge','HOLD','◉')}{playingLevel.ability&&['gravity','multi'].includes(playingLevel.ability)&&mobileControl('gravity','GRAVITY','↕')}{playingLevel.ability&&['shield','multi'].includes(playingLevel.ability)&&mobileControl('shield','SHIELD','◇')}{mobileControl('jump','JUMP','↑','jump-control')}</div></div>
+      <div className="touch-controls"><div>{mobileControl('left','LEFT','←')}{mobileControl('right','RIGHT','→')}</div><div>{(playingLevel.areaGates?.length||playingLevel.switches.length>0)&&mobileControl('action','ACTION','◎')}{playingLevel.ability&&['pulse','multi'].includes(playingLevel.ability)&&mobileControl('pulse','PULSE','✧')}{playingLevel.ability&&['attraction','multi'].includes(playingLevel.ability)&&mobileControl('charge','HOLD','◉')}{playingLevel.ability&&['gravity','multi'].includes(playingLevel.ability)&&mobileControl('gravity','GRAVITY','↕')}{playingLevel.ability&&['shield','multi'].includes(playingLevel.ability)&&mobileControl('shield','SHIELD','◇')}{mobileControl('jump','JUMP','↑','jump-control')}</div></div>
       {mobileRotate&&<div className="rotate-device-overlay"><span>↻</span><h2>Turn your device sideways</h2><p>The Lost Light is designed to be played in landscape.</p><button onClick={()=>setIsLandscape(true)}>Continue anyway</button></div>}
     </main>}
 

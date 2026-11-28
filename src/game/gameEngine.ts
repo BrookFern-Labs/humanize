@@ -31,6 +31,7 @@ export interface GameState {
   notice: string
   noticeTime: number
   platformRects: PlatformDef[]
+  areaGates: boolean[]
 }
 
 export interface GameEvents {
@@ -42,6 +43,9 @@ export interface GameEvents {
 
 export const VIEW_WIDTH = 960
 export const VIEW_HEIGHT = 600
+
+export function getWorldWidth(level:LevelDef):number { return Math.max(VIEW_WIDTH,level.worldWidth??VIEW_WIDTH) }
+export function getCurrentArea(level:LevelDef,worldX:number) { return level.areas?.find(area=>worldX>=area.startX&&worldX<area.endX)??level.areas?.[level.areas.length-1] }
 const PLAYER_RADIUS = 13
 const clamp = (value:number,min:number,max:number) => Math.max(min,Math.min(max,value))
 const distance = (a:Point,b:Point) => Math.hypot(a.x-b.x,a.y-b.y)
@@ -67,6 +71,7 @@ export function createGameState(level: LevelDef): GameState {
     notice:'Find the light fragments.',
     noticeTime:2.4,
     platformRects: level.platforms.map((platform) => ({...platform})),
+    areaGates: (level.areaGates??[]).map(()=>false),
   }
 }
 
@@ -86,6 +91,7 @@ function puzzleReady(level:LevelDef,state:GameState) {
 }
 
 export function getExitReady(level:LevelDef,state:GameState) {
+  if(state.areaGates.some(open=>!open))return false
   const count = state.collected.filter(Boolean).length
   return count >= level.requiredLights && puzzleReady(level,state)
 }
@@ -93,6 +99,15 @@ export function getExitReady(level:LevelDef,state:GameState) {
 export function getObjectiveStatus(level:LevelDef,state:GameState) {
   if (state.finished) return 'The portal is open.'
   const count = state.collected.filter(Boolean).length
+  const nextGateIndex=state.areaGates.findIndex(open=>!open)
+  if(nextGateIndex>=0){
+    const gate=level.areaGates?.[nextGateIndex]
+    if(gate){
+      const found=gate.fragmentIndices.filter(index=>state.collected[index]).length
+      const missing=Math.max(0,gate.requiredFragments-found)
+      return missing>0?`${gate.label}: find ${missing} more fragment${missing===1?'':'s'} in this area`:`${gate.label}: press ACTION to open the way`
+    }
+  }
   if (count < level.requiredLights) return `Find ${level.requiredLights-count} more light fragment${level.requiredLights-count===1?'':'s'}`
   const missing = state.switches.filter((value)=>!value).length
   if (missing) return level.mechanic==='echo' ? `Repeat the echo pattern · ${state.echoStep}/${level.switches.length}` : `Activate ${missing} more node${missing===1?'':'s'}`
@@ -103,34 +118,60 @@ export function getObjectiveStatus(level:LevelDef,state:GameState) {
 }
 
 function activateNearbySwitch(level:LevelDef,state:GameState,events:GameEvents) {
-  const p = state.player
-  let nearest = -1
-  let nearestDistance = 76
-  for (let i=0;i<level.switches.length;i++) {
-    if (state.switches[i]) continue
-    const d = distance(p,level.switches[i])
-    if (d < nearestDistance) { nearest=i; nearestDistance=d }
+  const player=state.player
+  let nearestSwitch=-1
+  let nearestSwitchDistance=76
+  for(let i=0;i<level.switches.length;i++){
+    if(state.switches[i])continue
+    const d=distance(player,level.switches[i])
+    if(d<nearestSwitchDistance){nearestSwitch=i;nearestSwitchDistance=d}
   }
-  if (nearest < 0) {
-    state.notice = 'Move closer to a light node.'
-    state.noticeTime = 1.4
+
+  let nearestGate=-1
+  let nearestGateDistance=76
+  for(let i=0;i<(level.areaGates??[]).length;i++){
+    if(state.areaGates[i])continue
+    const gate=level.areaGates![i]
+    const d=distance(player,{x:gate.x-35,y:gate.y})
+    if(d<nearestGateDistance){nearestGate=i;nearestGateDistance=d}
+  }
+
+  if(nearestGate>=0&&nearestGateDistance<=nearestSwitchDistance){
+    const gate=level.areaGates![nearestGate]
+    const found=gate.fragmentIndices.filter(index=>state.collected[index]).length
+    if(found<gate.requiredFragments){
+      const missing=gate.requiredFragments-found
+      state.notice=`The ${gate.label} needs ${missing} more light fragment${missing===1?'':'s'}.`
+      state.noticeTime=2
+      return
+    }
+    state.areaGates[nearestGate]=true
+    state.notice=`The ${gate.label} opens. The path continues.`
+    state.noticeTime=2.4
+    events.switchChanged=nearestGate
     return
   }
-  if (level.mechanic === 'echo') {
-    if (nearest === state.echoStep) {
-      state.switches[nearest]=true
-      state.echoStep += 1
-      events.switchChanged=nearest
-      state.notice = 'The echo answers.'
-    } else {
+
+  if(nearestSwitch<0){
+    state.notice='Move closer to a light node or sealed area gate.'
+    state.noticeTime=1.4
+    return
+  }
+  if(level.mechanic==='echo'){
+    if(nearestSwitch===state.echoStep){
+      state.switches[nearestSwitch]=true
+      state.echoStep+=1
+      events.switchChanged=nearestSwitch
+      state.notice='The echo answers.'
+    }else{
       state.switches.fill(false)
       state.echoStep=0
-      state.notice = 'The pattern faded. Listen and try again.'
+      state.notice='The pattern faded. Listen and try again.'
     }
-  } else {
-    state.switches[nearest]=true
-    events.switchChanged=nearest
-    state.notice = level.switches[nearest].label + ' awakened.'
+  }else{
+    state.switches[nearestSwitch]=true
+    events.switchChanged=nearestSwitch
+    state.notice=level.switches[nearestSwitch].label+' awakened.'
   }
   state.noticeTime=1.8
 }
@@ -246,7 +287,24 @@ export function stepGame(level:LevelDef,state:GameState,input:GameInput,dt:numbe
   }
 
   const oldY=player.y
-  player.x=clamp(player.x+player.vx*delta,PLAYER_RADIUS,VIEW_WIDTH-PLAYER_RADIUS)
+  const worldWidth=getWorldWidth(level)
+  const previousX=player.x
+  const proposedX=clamp(player.x+player.vx*delta,PLAYER_RADIUS,worldWidth-PLAYER_RADIUS)
+  const blockingGate=(level.areaGates??[]).find((gate,index)=>!state.areaGates[index]&&previousX<=gate.x-PLAYER_RADIUS&&proposedX+PLAYER_RADIUS>=gate.x)
+  if(blockingGate){
+    player.x=blockingGate.x-PLAYER_RADIUS
+    player.vx=0
+    if(state.noticeTime<=0){
+      const index=level.areaGates?.indexOf(blockingGate)??-1
+      const found=blockingGate.fragmentIndices.filter(fragmentIndex=>state.collected[fragmentIndex]).length
+      const missing=Math.max(0,blockingGate.requiredFragments-found)
+      state.notice=missing>0?`The way is sealed. Find ${missing} more fragment${missing===1?'':'s'} in this area.`:`The ${blockingGate.label} is waiting. Press ACTION nearby.`
+      state.noticeTime=1.7
+      if(index>=0)state.noticeTime=1.7
+    }
+  }else{
+    player.x=proposedX
+  }
   let newY=player.y+player.vy*delta
   state.platformRects=level.platforms.map((platform)=>platformAt(platform,state.elapsed))
   if (state.bridgeActive && level.mechanic==='bridge') state.platformRects.push({x:270,y:535,w:390,h:20})

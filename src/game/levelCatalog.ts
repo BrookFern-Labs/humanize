@@ -10,6 +10,8 @@ export interface PlatformDef { x: number; y: number; w: number; h: number; movin
 export interface FragmentDef extends Point { kind: FragmentKind }
 export interface SwitchDef extends Point { label: string }
 export interface HazardDef { x: number; y: number; w: number; h: number }
+export interface LevelAreaDef { id: string; title: string; subtitle: string; startX: number; endX: number; landmark: 'sanctuary' | 'gallery' | 'cloister' | 'gate' }
+export interface AreaGateDef extends Point { label: string; requiredFragments: number; fragmentIndices: number[] }
 export interface WorldDef { id: string; name: string; subtitle: string; description: string; palette: { sky: number; deep: number; glow: number; platform: number; accent: number }; levels: string[] }
 export interface LevelDef {
   id: string
@@ -34,6 +36,9 @@ export interface LevelDef {
   water: boolean
   targetMinutes?: number
   difficulty?: 1 | 2 | 3 | 4 | 5
+  worldWidth?: number
+  areas?: LevelAreaDef[]
+  areaGates?: AreaGateDef[]
 }
 
 export const WORLDS: WorldDef[] = [
@@ -145,7 +150,72 @@ function createExtendedLevel(seed:LevelSeed,index:number):LevelDef {
 }
 const extensionLevels=extensionSeeds.map(createExtendedLevel);
 
-export const LEVELS: LevelDef[] = [...coreLevels, ...extensionLevels].sort((a,b)=>a.number-b.number)
+const awakeningAreas:LevelAreaDef[] = [
+  {id:'sanctuary',title:'The Forgotten Sanctuary',subtitle:'Where the first light wakes',startX:0,endX:960,landmark:'sanctuary'},
+  {id:'pilgrim-gallery',title:'The Pilgrim Gallery',subtitle:'A path suspended above the old city',startX:960,endX:1920,landmark:'gallery'},
+  {id:'mirror-cloister',title:'The Mirror Cloister',subtitle:'The memory hidden beneath the still water',startX:1920,endX:2880,landmark:'cloister'},
+  {id:'first-gate',title:'The First Gate',subtitle:'The threshold between the worlds',startX:2880,endX:3840,landmark:'gate'},
+]
+
+const awakeningLayouts:PlatformDef[][] = [
+  [p(110,485,135),p(300,405,125,16,'x',34),p(485,335,135),p(690,440,125),p(815,360,105)],
+  [p(115,455,120,16,'y',26),p(285,370,135),p(485,460,130,16,'x',42),p(690,350,135),p(815,430,100)],
+  [p(105,475,125),p(285,390,125,16,'x',28),p(470,315,145),p(680,420,135,16,'y',28),p(820,345,100)],
+]
+
+const awakeningHazards:HazardDef[][] = [
+  [h(265,541,55),h(610,541,62),h(770,541,38)],
+  [h(235,541,72),h(535,541,58),h(760,541,42)],
+  [h(225,541,46),h(565,541,70),h(760,541,42)],
+]
+
+function buildAwakeningJourney(level:LevelDef,index:number):LevelDef {
+  const platforms=[...level.platforms.map(item=>({...item}))]
+  const fragments=[...level.fragments.map(item=>({...item}))]
+  const hazards=[...level.hazards.map(item=>({...item}))]
+  const switches=[...level.switches.map(item=>({...item}))]
+  const extraKind:FragmentKind=(level.ability==='attraction'||level.ability==='pulse'||level.ability==='multi')?'hidden':'light'
+
+  for(let areaIndex=1;areaIndex<awakeningAreas.length;areaIndex++){
+    const offset=areaIndex*960
+    const layout=awakeningLayouts[(index+areaIndex-1)%awakeningLayouts.length]
+    platforms.push(p(offset,565,960,35),...layout.map(item=>({...item,x:item.x+offset})))
+    hazards.push(...awakeningHazards[(index+areaIndex-1)%awakeningHazards.length].map(item=>({...item,x:item.x+offset})))
+    fragments.push(
+      f(offset+205,layout[0].y-52),
+      f(offset+490,layout[2].y-54,extraKind),
+      f(offset+790,layout[4].y-52,'challenge'),
+    )
+    if(level.mechanic==='trail'){
+      switches.push(s(offset+245,430,'Gallery trail '+areaIndex),s(offset+690,390,'Gallery trail '+(areaIndex+1)))
+    }
+  }
+
+  const requiredLights=Math.min(fragments.length,Math.max(level.requiredLights,8))
+  const areaGates=[
+    {x:910,y:520,label:'Gallery arch',requiredFragments:2,fragmentIndices:[0,1,2]},
+    {x:1870,y:520,label:'Mirror cloister',requiredFragments:2,fragmentIndices:[3,4,5]},
+    {x:2830,y:520,label:'First gate',requiredFragments:2,fragmentIndices:[6,7,8]},
+  ]
+
+  return {
+    ...level,
+    worldWidth:3840,
+    areas:awakeningAreas,
+    areaGates,
+    platforms,
+    fragments,
+    hazards,
+    switches,
+    requiredLights,
+    exit:{x:3730,y:510},
+    targetMinutes:Math.max(level.targetMinutes??6,7),
+  }
+}
+
+const catalogLevels:LevelDef[]=[...coreLevels,...extensionLevels].sort((a,b)=>a.number-b.number)
+const awakeningLevels=catalogLevels.filter(level=>level.worldId==='awakening').map((level,index)=>buildAwakeningJourney(level,index))
+export const LEVELS: LevelDef[] = [...awakeningLevels,...catalogLevels.filter(level=>level.worldId!=='awakening')].sort((a,b)=>a.number-b.number)
 
 export function getWorld(id: string) { return WORLDS.find((world) => world.id === id) }
 export function getLevel(id: string) { return LEVELS.find((level) => level.id === id) }

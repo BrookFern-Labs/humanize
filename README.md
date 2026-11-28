@@ -27,6 +27,19 @@ The game is designed as one continuous adventure across four worlds:
 
 Each level has its own title, story, objective, tutorial, platform/hazard/fragment configuration, target playtime and difficulty metadata. The five-to-nine-minute target is a design target; the extended level layouts and mechanics still require gameplay balancing and playtesting before they can be considered complete.
 
+### Awakening multi-area gameplay milestone
+
+All ten Awakening levels now use a four-area world layout. The areas are connected horizontally and rendered with a smooth follow camera:
+
+1. The Forgotten Sanctuary
+2. The Pilgrim Gallery
+3. The Mirror Cloister
+4. The First Gate
+
+The player must gather at least two fragments in each of the first three areas and activate the corresponding area gate with ACTION before crossing into the next area. The final portal also requires the level's overall fragment target. The gameplay HUD reports the current area and the next area-gate objective. Keyboard ACTION uses E; mobile gameplay provides an on-screen ACTION control.
+
+The current area platform layouts, hazards and fragments are data-driven and generated for the ten Awakening levels. This is an initial multi-area progression pass. Reachability, difficulty, camera feel, mobile controls and actual level duration still require human playtesting; the configured 7-minute target is not a measured playtime result.
+
 ## Illustrated novel
 
 The Lost Light story is a single continuous novel shared with the game, arranged as a prologue, four acts and an epilogue. The reader supports narration, character dialogue, cinematic scene illustrations, chapter navigation, reading progress and bookmarks.
