@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { Application, Container, Graphics } from 'pixi.js'
+import * as THREE from 'three'
+import { gsap } from 'gsap'
 import { calculateRewards, createGameState, getCurrentArea, getExitReady, getObjectiveStatus, getWorldWidth, stepGame, type GameInput, type GameState, VIEW_HEIGHT, VIEW_WIDTH } from '../game/gameEngine'
 import type { LevelDef } from '../game/levelCatalog'
 import { playEffect } from '../game/audio'
@@ -9,19 +10,25 @@ interface Props {
   input: GameInput
   paused: boolean
   soundEffects: boolean
+  reducedMotion: boolean
   onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean; objective:string; areaName:string }) => void
   onComplete: (rewards:ReturnType<typeof calculateRewards>) => void
 }
 
-type Dot = { x:number; y:number; r:number; alpha:number; phase:number }
+type PlatformVisual = { group:THREE.Group; width:number; height:number }
+type FragmentVisual = { group:THREE.Group; crystal:THREE.Mesh }
+type GateVisual = { group:THREE.Group; wall:THREE.Mesh; wallMaterial:THREE.MeshPhysicalMaterial }
+type SwitchVisual = { group:THREE.Group; ring:THREE.Mesh; core:THREE.Mesh }
 
-export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,onComplete }:Props) {
+export default function GameCanvas({ level,input,paused,soundEffects,reducedMotion,onUpdate,onComplete }:Props) {
   const hostRef=useRef<HTMLDivElement>(null)
   const inputRef=useRef(input)
   const pausedRef=useRef(paused)
   const soundRef=useRef(soundEffects)
+  const motionRef=useRef(reducedMotion)
   pausedRef.current=paused
   soundRef.current=soundEffects
+  motionRef.current=reducedMotion
   const callbacks=useRef({onUpdate,onComplete})
   inputRef.current=input
   callbacks.current={onUpdate,onComplete}
@@ -30,254 +37,493 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
     const host=hostRef.current
     if(!host)return
     let disposed=false
-    let app:Application|undefined
+    let frameId=0
+    let previousTime=0
     let updateClock=0
-    let viewportScale=1
-    let cameraX=0
-    let actionLatch=false
-    let pulseLatch=false
-    let gravityLatch=false
-    const keys=new Set<string>()
+    let visualTime=0
+    let cameraTarget=VIEW_WIDTH/2
+    let tapJumpTimer=0
     let pointerDown=false
     let pointerStartX=0
     let pointerStartY=0
     let pointerAxis=0
     let pointerCharge=false
     let pointerStartedAt=0
-    let tapJumpTimer=0
-    const keyDown=(event:KeyboardEvent)=>{const key=event.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' ','e','q','p','g','shift'].includes(key)){keys.add(key);event.preventDefault()}}
-    const keyUp=(event:KeyboardEvent)=>keys.delete(event.key.toLowerCase())
-    window.addEventListener('keydown',keyDown)
-    window.addEventListener('keyup',keyUp)
+    let actionLatch=false
+    let pulseLatch=false
+    let gravityLatch=false
+    const keys=new Set<string>()
     const state:GameState=createGameState(level)
     const worldWidth=getWorldWidth(level)
-    const dots:Dot[]=Array.from({length:Math.max(150,Math.round(worldWidth/VIEW_WIDTH*150))},(_,i)=>({
-      x:(i*127.13%997)/997*worldWidth,
-      y:(i*71.37%991)/991*VIEW_HEIGHT,
-      r:0.6+(i%5)*0.28,
-      alpha:0.12+(i%7)*0.035,
-      phase:i*0.7,
-    }))
+    const theme=levelTheme(level.worldId)
+    const worldY=(screenY:number)=>VIEW_HEIGHT-screenY
+    const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value))
+    const animate=(target:object,vars:gsap.TweenVars)=>{
+      if(motionRef.current)gsap.to(target,vars)
+      else gsap.set(target,vars)
+    }
 
-    const setup=async()=>{
-      app=new Application()
-      await app.init({
-        backgroundAlpha:0,
-        antialias:true,
-        resolution:Math.min(window.devicePixelRatio||1,2),
-        autoDensity:true,
-        resizeTo:host,
+    const scene=new THREE.Scene()
+    scene.fog=new THREE.FogExp2(theme.sky,0.00028)
+    const camera=new THREE.OrthographicCamera(-VIEW_WIDTH/2,VIEW_WIDTH/2,VIEW_HEIGHT/2,-VIEW_HEIGHT/2,0.1,3000)
+    camera.position.set(VIEW_WIDTH/2,VIEW_HEIGHT/2,1320)
+    camera.lookAt(VIEW_WIDTH/2,VIEW_HEIGHT/2,0)
+
+    const renderer=new THREE.WebGLRenderer({
+      alpha:true,
+      antialias:true,
+      powerPreference:'high-performance',
+      precision:'highp',
+    })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
+    renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false)
+    renderer.setClearColor(theme.sky,0)
+    renderer.outputColorSpace=THREE.SRGBColorSpace
+    renderer.toneMapping=THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure=1.12
+    renderer.domElement.className='three-game-canvas'
+    renderer.domElement.setAttribute('aria-hidden','true')
+    renderer.domElement.setAttribute('role','presentation')
+    renderer.domElement.style.touchAction='none'
+    host.appendChild(renderer.domElement)
+
+    const ambient=new THREE.HemisphereLight(0xc8e8ff,0x10131f,1.65)
+    scene.add(ambient)
+    const keyLight=new THREE.DirectionalLight(0xffffff,2.1)
+    keyLight.position.set(-260,620,580)
+    scene.add(keyLight)
+    const rimLight=new THREE.DirectionalLight(theme.glow,1.35)
+    rimLight.position.set(worldWidth*.7,180,-260)
+    scene.add(rimLight)
+
+    const basic=(color:number,opacity=1)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity>=1})
+    const standard=(color:number,emissive=0,roughness=.42,metalness=.22)=>new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:emissive?0.55:0,roughness,metalness})
+    const makeMesh=(geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number)=>{
+      const mesh=new THREE.Mesh(geometry,material)
+      mesh.position.set(x,y,z)
+      scene.add(mesh)
+      return mesh
+    }
+    const worldRoot=new THREE.Group()
+    scene.add(worldRoot)
+
+    const backPlane=new THREE.Mesh(
+      new THREE.PlaneGeometry(worldWidth+1500,780),
+      basic(theme.sky)
+    )
+    backPlane.position.set(worldWidth/2,VIEW_HEIGHT/2,-150)
+    worldRoot.add(backPlane)
+
+    const atmosphericGlows:THREE.Mesh[]=[]
+    const areas=level.areas?.length?level.areas:[{id:'world',title:'',subtitle:'',startX:0,endX:worldWidth,landmark:'sanctuary' as const}]
+    areas.forEach((area,index)=>{
+      const center=(area.startX+area.endX)/2
+      const aura=new THREE.Mesh(new THREE.CircleGeometry(250,64),basic(theme.glow,.045))
+      aura.position.set(center,worldY(280),-118)
+      worldRoot.add(aura)
+      atmosphericGlows.push(aura)
+      const architecture=new THREE.Group()
+      architecture.position.set(center,0,-48)
+      const archMaterial=basic(theme.glow,.19)
+      const accentMaterial=basic(theme.accent,.16)
+      const outerRing=new THREE.Mesh(new THREE.TorusGeometry(190,4,10,96),archMaterial)
+      outerRing.scale.y=.88
+      outerRing.position.set(0,worldY(330),0)
+      architecture.add(outerRing)
+      const innerRing=new THREE.Mesh(new THREE.TorusGeometry(145,2.1,8,80),accentMaterial)
+      innerRing.scale.y=.9
+      innerRing.position.set(0,worldY(330),-2)
+      architecture.add(innerRing)
+      for(let pillar=0;pillar<5;pillar++){
+        const px=-350+pillar*175
+        const height=125+(pillar%3)*46
+        const column=new THREE.Mesh(new THREE.CylinderGeometry(8,13,height,8),standard(theme.platform,theme.glow,.7,.25))
+        column.position.set(px,worldY(565-height/2),-8)
+        architecture.add(column)
+        const capital=new THREE.Mesh(new THREE.BoxGeometry(39,8,34),standard(theme.accent,theme.glow,.42,.3))
+        capital.position.set(px,worldY(565-height-6),-7)
+        architecture.add(capital)
+      }
+      const seal=new THREE.Mesh(new THREE.TorusGeometry(index===3?74:58,2,8,64),basic(theme.glow,.2))
+      seal.position.set(0,worldY(250),-18)
+      architecture.add(seal)
+      worldRoot.add(architecture)
+    })
+
+    const starPositions=new Float32Array(280*3)
+    for(let i=0;i<280;i++){
+      starPositions[i*3]=((i*127.13)%997)/997*worldWidth
+      starPositions[i*3+1]=((i*71.37)%991)/991*VIEW_HEIGHT
+      starPositions[i*3+2]=-90-(i%6)*5
+    }
+    const starGeometry=new THREE.BufferGeometry()
+    starGeometry.setAttribute('position',new THREE.BufferAttribute(starPositions,3))
+    const stars=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:theme.glow,size:2.2,transparent:true,opacity:.62,sizeAttenuation:false,depthWrite:false}))
+    worldRoot.add(stars)
+
+    const ground=new THREE.Mesh(new THREE.BoxGeometry(worldWidth,36,110),standard(theme.deep,theme.deep,.8,.12))
+    ground.position.set(worldWidth/2,worldY(583),0)
+    worldRoot.add(ground)
+    const floorEdge=new THREE.Mesh(new THREE.BoxGeometry(worldWidth,3,112),basic(theme.accent,.72))
+    floorEdge.position.set(worldWidth/2,worldY(565),8)
+    worldRoot.add(floorEdge)
+    const floorMarks:number[]=[]
+    for(let x=0;x<worldWidth;x+=86){
+      floorMarks.push(x,worldY(565),24,x+25,worldY(600),24)
+    }
+    const floorGeometry=new THREE.BufferGeometry()
+    floorGeometry.setAttribute('position',new THREE.Float32BufferAttribute(floorMarks,3))
+    worldRoot.add(new THREE.LineSegments(floorGeometry,new THREE.LineBasicMaterial({color:theme.accent,transparent:true,opacity:.14})))
+
+    const platformVisuals:PlatformVisual[]=[]
+    for(const platform of level.platforms){
+      const group=new THREE.Group()
+      const height=Math.max(9,platform.h)
+      const body=new THREE.Mesh(new THREE.BoxGeometry(platform.w,height,72),standard(theme.platform,theme.deep,.36,.38))
+      body.position.y=0
+      group.add(body)
+      const top=new THREE.Mesh(new THREE.BoxGeometry(Math.max(4,platform.w-3),3,74),basic(theme.glow,.7))
+      top.position.set(0,height/2+1.5,0)
+      group.add(top)
+      const underside=new THREE.Mesh(new THREE.BoxGeometry(Math.max(4,platform.w-10),2,66),basic(0x07111e,.35))
+      underside.position.set(0,-height/2+1,0)
+      group.add(underside)
+      group.position.set(platform.x+platform.w/2,worldY(platform.y+platform.h/2),18)
+      worldRoot.add(group)
+      platformVisuals.push({group,width:platform.w,height:platform.h})
+    }
+
+    const bridgeGroup=new THREE.Group()
+    const bridgeBody=new THREE.Mesh(new THREE.BoxGeometry(390,20,70),standard(theme.platform,theme.deep,.38,.3))
+    bridgeGroup.add(bridgeBody)
+    const bridgeTop=new THREE.Mesh(new THREE.BoxGeometry(386,3,72),basic(theme.glow,.68))
+    bridgeTop.position.y=11.5
+    bridgeGroup.add(bridgeTop)
+    bridgeGroup.position.set(465,worldY(545),18)
+    bridgeGroup.visible=false
+    worldRoot.add(bridgeGroup)
+
+    const hazardMaterial=standard(0x9c617a,0x50253d,.32,.22)
+    const hazardEdge=basic(0xe9b5cb,.52)
+    level.hazards.forEach(hazard=>{
+      const group=new THREE.Group()
+      const count=Math.max(2,Math.min(5,Math.round(hazard.w/17)))
+      for(let i=0;i<count;i++){
+        const spike=new THREE.Mesh(new THREE.ConeGeometry(Math.max(8,hazard.w/count*.46),Math.max(16,hazard.h*1.5),5),hazardMaterial)
+        spike.position.set(-hazard.w/2+(i+.5)*hazard.w/count,worldY(hazard.y+hazard.h/2)-worldY(hazard.y+hazard.h/2)+hazard.h*.35,0)
+        group.add(spike)
+        const cap=new THREE.Mesh(new THREE.ConeGeometry(Math.max(8,hazard.w/count*.46)+.7,Math.max(16,hazard.h*1.5)+1,5),hazardEdge)
+        cap.position.copy(spike.position)
+        cap.scale.set(1.025,1.025,1.025)
+        group.add(cap)
+      }
+      group.position.set(hazard.x+hazard.w/2,worldY(hazard.y+hazard.h/2),28)
+      worldRoot.add(group)
+    })
+
+    const gateVisuals:GateVisual[]=[]
+    ;(level.areaGates??[]).forEach(gate=>{
+      const group=new THREE.Group()
+      const wallMaterial=new THREE.MeshPhysicalMaterial({color:theme.accent,transparent:true,opacity:.36,transmission:.16,metalness:.28,roughness:.2,depthWrite:false})
+      const wall=new THREE.Mesh(new THREE.BoxGeometry(12,355,74),wallMaterial)
+      wall.position.set(0,0,0)
+      group.add(wall)
+      const arch=new THREE.Mesh(new THREE.TorusGeometry(43,3,10,60),basic(theme.glow,.78))
+      arch.position.set(0,worldY(290)-worldY(387.5),14)
+      group.add(arch)
+      const columnMaterial=standard(theme.platform,theme.accent,.3,.4)
+      for(const side of [-1,1]){
+        const column=new THREE.Mesh(new THREE.CylinderGeometry(7,10,350,8),columnMaterial)
+        column.position.set(side*25,0,-7)
+        group.add(column)
+      }
+      group.position.set(gate.x,worldY(387.5),32)
+      worldRoot.add(group)
+      gateVisuals.push({group,wall,wallMaterial})
+    })
+
+    const switchVisuals:SwitchVisual[]=[]
+    level.switches.forEach(node=>{
+      const group=new THREE.Group()
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(17,2.8,10,48),basic(theme.accent,.75))
+      const core=new THREE.Mesh(new THREE.SphereGeometry(6,18,14),standard(theme.glow,theme.glow,.22,.1))
+      group.add(ring,core)
+      group.position.set(node.x,worldY(node.y),44)
+      worldRoot.add(group)
+      switchVisuals.push({group,ring,core})
+    })
+
+    const areaGateNodes:THREE.Group[]=[]
+    ;(level.areaGates??[]).forEach(gate=>{
+      const node=new THREE.Group()
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(16,2.5,10,48),basic(theme.glow,.85))
+      const core=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),standard(theme.accent,theme.accent,.2,.1))
+      node.add(ring,core)
+      node.position.set(gate.x-35,worldY(gate.y),52)
+      worldRoot.add(node)
+      areaGateNodes.push(node)
+    })
+
+    const fragmentVisuals:FragmentVisual[]=[]
+    level.fragments.forEach(fragment=>{
+      const color=fragment.kind==='challenge'?0xffdf9c:fragment.kind==='hidden'?0xd4ffcf:theme.glow
+      const group=new THREE.Group()
+      const glow=new THREE.Mesh(new THREE.SphereGeometry(15,16,12),basic(color,.1))
+      const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(8.5,0),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.75,metalness:.24,roughness:.16}))
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(13,1,8,36),basic(color,.55))
+      halo.rotation.x=.18
+      group.add(glow,halo,crystal)
+      group.position.set(fragment.x,worldY(fragment.y),66)
+      worldRoot.add(group)
+      fragmentVisuals.push({group,crystal})
+    })
+
+    const portalGroup=new THREE.Group()
+    const portalOuter=new THREE.Mesh(new THREE.TorusGeometry(39,4,12,80),basic(theme.accent,.86))
+    const portalInner=new THREE.Mesh(new THREE.TorusGeometry(25,1.8,10,64),basic(theme.glow,.74))
+    const portalCore=new THREE.Mesh(new THREE.CircleGeometry(16,48),basic(theme.glow,.14))
+    portalGroup.add(portalOuter,portalInner,portalCore)
+    portalGroup.position.set(level.exit.x,worldY(level.exit.y),55)
+    worldRoot.add(portalGroup)
+    let previousPortalReady=false
+
+    const playerGroup=new THREE.Group()
+    const playerHalo=new THREE.Mesh(new THREE.SphereGeometry(26,24,18),basic(theme.glow,.055))
+    const playerShell=new THREE.Mesh(new THREE.SphereGeometry(14,28,22),new THREE.MeshStandardMaterial({color:theme.glow,emissive:theme.glow,emissiveIntensity:1.05,roughness:.18,metalness:.1}))
+    const playerCore=new THREE.Mesh(new THREE.SphereGeometry(7.2,24,18),new THREE.MeshBasicMaterial({color:0xffffff}))
+    const playerRing=new THREE.Mesh(new THREE.TorusGeometry(20,1.1,8,48),basic(theme.glow,.78))
+    const playerMotes:THREE.Mesh[]=[]
+    for(let i=0;i<4;i++){
+      const mote=new THREE.Mesh(new THREE.SphereGeometry(1.7,10,8),basic(theme.accent,.9))
+      playerGroup.add(mote)
+      playerMotes.push(mote)
+    }
+    playerGroup.add(playerHalo,playerShell,playerCore,playerRing)
+    playerGroup.position.set(state.player.x,worldY(state.player.y),82)
+    worldRoot.add(playerGroup)
+    const playerLight=new THREE.PointLight(theme.glow,2.8,210,2)
+    playerGroup.add(playerLight)
+    if(!reducedMotion)gsap.fromTo(playerGroup.scale,{x:.2,y:.2,z:.2},{x:1,y:1,z:1,duration:.8,ease:'back.out(1.8)'})
+    const contactShadow=new THREE.Mesh(new THREE.CircleGeometry(22,32),basic(0x020711,.4))
+    contactShadow.scale.set(1.6,.42,1)
+    contactShadow.position.set(state.player.x,worldY(558),78)
+    worldRoot.add(contactShadow)
+
+    const pulseRing=new THREE.Mesh(new THREE.TorusGeometry(16,2,8,48),basic(theme.glow,.8))
+    pulseRing.visible=false
+    pulseRing.position.z=76
+    worldRoot.add(pulseRing)
+    const shieldRing=new THREE.Mesh(new THREE.SphereGeometry(29,22,18),new THREE.MeshBasicMaterial({color:0xc8edff,transparent:true,opacity:.14,wireframe:true,depthWrite:false}))
+    shieldRing.visible=false
+    worldRoot.add(shieldRing)
+
+    const trailGeometry=new THREE.BufferGeometry()
+    const trailLine=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:theme.glow,transparent:true,opacity:.32}))
+    trailLine.position.z=38
+    worldRoot.add(trailLine)
+
+    const resize=()=>{
+      const width=Math.max(1,host.clientWidth)
+      const height=Math.max(1,host.clientHeight)
+      const visibleWidth=VIEW_HEIGHT*width/height
+      camera.left=-visibleWidth/2
+      camera.right=visibleWidth/2
+      camera.top=VIEW_HEIGHT/2
+      camera.bottom=-VIEW_HEIGHT/2
+      camera.updateProjectionMatrix()
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75))
+      renderer.setSize(width,height,false)
+    }
+    const observer=new ResizeObserver(resize)
+    observer.observe(host)
+    resize()
+
+    const pointerDownHandler=(event:PointerEvent)=>{
+      pointerDown=true
+      pointerStartX=event.clientX
+      pointerStartY=event.clientY
+      pointerAxis=0
+      pointerCharge=false
+      pointerStartedAt=performance.now()
+      try{host.setPointerCapture(event.pointerId)}catch{}
+    }
+    const pointerMoveHandler=(event:PointerEvent)=>{
+      if(!pointerDown)return
+      const dx=event.clientX-pointerStartX
+      const dy=event.clientY-pointerStartY
+      if(Math.abs(dx)>12||Math.abs(dy)>12)pointerAxis=clamp(dx/58,-1,1)
+      if(level.ability==='attraction'||level.ability==='multi')pointerCharge=performance.now()-pointerStartedAt>550
+    }
+    const pointerUpHandler=(event:PointerEvent)=>{
+      if(!pointerDown)return
+      const dx=event.clientX-pointerStartX
+      const dy=event.clientY-pointerStartY
+      if(Math.hypot(dx,dy)<18)tapJumpTimer=.18
+      pointerDown=false
+      pointerAxis=0
+      pointerCharge=false
+    }
+    const keyDown=(event:KeyboardEvent)=>{
+      const key=event.key.toLowerCase()
+      if(['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' ','e','q','p','g','shift'].includes(key)){
+        keys.add(key)
+        event.preventDefault()
+      }
+    }
+    const keyUp=(event:KeyboardEvent)=>keys.delete(event.key.toLowerCase())
+    host.addEventListener('pointerdown',pointerDownHandler)
+    host.addEventListener('pointermove',pointerMoveHandler)
+    host.addEventListener('pointerup',pointerUpHandler)
+    host.addEventListener('pointercancel',pointerUpHandler)
+    window.addEventListener('keydown',keyDown)
+    window.addEventListener('keyup',keyUp)
+
+    let lastGateStates=(level.areaGates??[]).map(()=>false)
+    let lastSwitchStates=level.switches.map(()=>false)
+    let lastCollected=level.fragments.map(()=>false)
+
+    const animateGateOpen=(index:number)=>{
+      const visual=gateVisuals[index]
+      if(!visual)return
+      if(motionRef.current){
+        gsap.to(visual.group.scale,{x:.025,y:1.08,z:1,duration:.62,ease:'power3.in'})
+        gsap.to(visual.wallMaterial,{opacity:0,duration:.45,ease:'power2.out',onComplete:()=>{visual.group.visible=false}})
+      }else visual.group.visible=false
+    }
+    const animateSwitch=(index:number)=>{
+      const visual=switchVisuals[index]
+      if(!visual)return
+      animate(visual.group.scale,{x:1.4,y:1.4,z:1.4,duration:.2,yoyo:true,repeat:1,ease:'power2.inOut'})
+      animate(visual.core.scale,{x:1.7,y:1.7,z:1.7,duration:.24,yoyo:true,repeat:1})
+    }
+
+    const draw=(dt:number)=>{
+      const time=visualTime
+      const visibleWidth=VIEW_HEIGHT*Math.max(1,host.clientWidth)/Math.max(1,host.clientHeight)
+      const desiredCamera=clamp(state.player.x+visibleWidth*.08,visibleWidth/2,Math.max(visibleWidth/2,worldWidth-visibleWidth/2))
+      if(Math.abs(desiredCamera-cameraTarget)>44){
+        cameraTarget=desiredCamera
+        if(motionRef.current){
+          gsap.killTweensOf(camera.position)
+          gsap.to(camera.position,{x:cameraTarget,duration:.82,ease:'power3.out',overwrite:true})
+        }else camera.position.x=cameraTarget
+      }
+      camera.lookAt(camera.position.x,VIEW_HEIGHT/2,0)
+
+      atmosphericGlows.forEach((aura,index)=>{
+        const pulse=1+Math.sin(time*.42+index*1.7)*.045
+        aura.scale.set(pulse,pulse,1)
       })
-      if(disposed){app.destroy(true);return}
-      host.appendChild(app.canvas)
-      app.canvas.setAttribute('aria-hidden','true')
+      worldRoot.children.forEach(child=>{
+        if(child.userData.orbit)child.rotation.z=time*.09
+      })
 
-      const viewport=new Container()
-      const backdrop=new Graphics()
-      const environment=new Graphics()
-      const trail=new Graphics()
-      const platforms=new Graphics()
-      const hazards=new Graphics()
-      const switchGraphics=new Graphics()
-      const fragmentGraphics=new Graphics()
-      const portalGraphics=new Graphics()
-      const playerGraphics=new Graphics()
-      const effectGraphics=new Graphics()
-      viewport.addChild(backdrop,environment,trail,platforms,hazards,switchGraphics,fragmentGraphics,portalGraphics,effectGraphics,playerGraphics)
-      app.stage.addChild(viewport)
+      state.platformRects.forEach((platform,index)=>{
+        const visual=platformVisuals[index]
+        if(!visual)return
+        visual.group.position.set(platform.x+platform.w/2,worldY(platform.y+platform.h/2),18)
+        if(visual.width!==platform.w||visual.height!==platform.h){
+          visual.width=platform.w
+          visual.height=platform.h
+        }
+      })
+      bridgeGroup.visible=state.bridgeActive
+      bridgeGroup.position.x=465
+      bridgeGroup.position.y=worldY(545)
 
-      const resize=()=>{
-        viewportScale=Math.min(host.clientWidth/VIEW_WIDTH,host.clientHeight/VIEW_HEIGHT)
-        viewport.scale.set(viewportScale)
-        viewport.position.set((host.clientWidth-VIEW_WIDTH*viewportScale)/2-cameraX*viewportScale,(host.clientHeight-VIEW_HEIGHT*viewportScale)/2)
+      level.fragments.forEach((fragment,index)=>{
+        const visual=fragmentVisuals[index]
+        if(!visual)return
+        const collected=Boolean(state.collected[index])
+        const revealed=Boolean(state.revealed[index])
+        if(collected&&!lastCollected[index]){
+          lastCollected[index]=true
+          if(motionRef.current){
+            gsap.to(visual.group.scale,{x:.01,y:.01,z:.01,duration:.3,ease:'back.in(1.6)'})
+            gsap.to(playerGroup.scale,{x:1.22,y:1.22,z:1.22,duration:.12,yoyo:true,repeat:1,ease:'power2.out'})
+          }else visual.group.visible=false
+        }
+        visual.group.visible=!collected&&revealed
+        if(!collected&&revealed){
+          visual.group.position.y=worldY(fragment.y)+Math.sin(time*2.5+index)*5
+          visual.crystal.rotation.y=time*.72+index
+          visual.crystal.rotation.x=Math.sin(time*.48+index)*.22
+          visual.group.rotation.z=Math.sin(time*.65+index)*.12
+          const pulse=1+Math.sin(time*3+index)*.08
+          visual.group.scale.setScalar(pulse)
+        }
+      })
+
+      ;(level.areaGates??[]).forEach((_,index)=>{
+        const isOpen=Boolean(state.areaGates[index])
+        if(isOpen&&!lastGateStates[index]){
+          lastGateStates[index]=true
+          animateGateOpen(index)
+          animate(index<areaGateNodes.length?areaGateNodes[index].scale:{x:1,y:1,z:1},{x:1.6,y:1.6,z:1.6,duration:.3,yoyo:true,repeat:1})
+        }
+        const node=areaGateNodes[index]
+        if(node&&!isOpen)node.rotation.z=Math.sin(time*1.1+index)*.12
+      })
+
+      state.switches.forEach((active,index)=>{
+        if(active&&!lastSwitchStates[index]){
+          lastSwitchStates[index]=true
+          animateSwitch(index)
+        }
+        const visual=switchVisuals[index]
+        if(visual){
+          visual.group.rotation.z=time*.18+index*.8
+          visual.ring.material && ((visual.ring.material as THREE.MeshBasicMaterial).opacity=active?.95:.56)
+          visual.core.scale.setScalar(active?1.24:1+Math.sin(time*2+index)*.08)
+        }
+      })
+
+      const portalReady=getExitReady(level,state)
+      if(portalReady&&!previousPortalReady){
+        animate(portalGroup.scale,{x:1.18,y:1.18,z:1.18,duration:.35,yoyo:true,repeat:2,ease:'power2.inOut'})
       }
-      const observer=new ResizeObserver(resize)
-      observer.observe(host)
-      resize()
-      const pointerDownHandler=(event:PointerEvent)=>{
-        pointerDown=true
-        pointerStartX=event.clientX
-        pointerStartY=event.clientY
-        pointerAxis=0
-        pointerCharge=false
-        pointerStartedAt=performance.now()
-        try{host.setPointerCapture(event.pointerId)}catch{}
+      previousPortalReady=portalReady
+      portalOuter.rotation.z=time*.24
+      portalInner.rotation.z=-time*.32
+      portalCore.scale.setScalar(.82+Math.sin(time*2.4)*.08)
+      portalOuter.material && ((portalOuter.material as THREE.MeshBasicMaterial).opacity=portalReady?.98:.35)
+      portalInner.material && ((portalInner.material as THREE.MeshBasicMaterial).opacity=portalReady?.82:.22)
+
+      const player=state.player
+      playerGroup.position.set(player.x,worldY(player.y),82)
+      playerRing.rotation.z=time*.85
+      playerHalo.scale.setScalar(1+Math.sin(time*2.2)*.06)
+      playerMotes.forEach((mote,index)=>{
+        const angle=time*(1.1+index*.08)+index*Math.PI/2
+        const radius=18+Math.sin(time*2+index)*2
+        mote.position.set(Math.cos(angle)*radius,Math.sin(angle)*radius,Math.sin(angle*1.2)*4)
+      })
+      playerLight.intensity=2.3+Math.sin(time*3.2)*.38
+      contactShadow.position.x=player.x
+      contactShadow.scale.x=1.6+Math.min(1,Math.abs(player.vy)/260)*.35
+      contactShadow.material && ((contactShadow.material as THREE.MeshBasicMaterial).opacity=.34-Math.min(.16,Math.abs(player.vy)/1500))
+
+      pulseRing.visible=state.pulseFlash>0
+      if(pulseRing.visible){
+        pulseRing.position.set(player.x,worldY(player.y),76)
+        const radius=1+(1-state.pulseFlash/.45)*12
+        pulseRing.scale.setScalar(radius)
+        ;(pulseRing.material as THREE.MeshBasicMaterial).opacity=state.pulseFlash/.45*.72
       }
-      const pointerMoveHandler=(event:PointerEvent)=>{
-        if(!pointerDown)return
-        const dx=event.clientX-pointerStartX
-        const dy=event.clientY-pointerStartY
-        if(Math.abs(dx)>12||Math.abs(dy)>12)pointerAxis=Math.max(-1,Math.min(1,dx/58))
-        if(level.ability==='attraction'||level.ability==='multi')pointerCharge=performance.now()-pointerStartedAt>550
-      }
-      const pointerUpHandler=(event:PointerEvent)=>{
-        if(!pointerDown)return
-        const dx=event.clientX-pointerStartX
-        const dy=event.clientY-pointerStartY
-        if(Math.hypot(dx,dy)<18)tapJumpTimer=.18
-        pointerDown=false
-        pointerAxis=0
-        pointerCharge=false
-      }
-      host.addEventListener('pointerdown',pointerDownHandler)
-      host.addEventListener('pointermove',pointerMoveHandler)
-      host.addEventListener('pointerup',pointerUpHandler)
-      host.addEventListener('pointercancel',pointerUpHandler)
+      shieldRing.visible=state.shieldTimer>0
+      shieldRing.position.set(player.x,worldY(player.y),75)
+      shieldRing.scale.setScalar(1+Math.sin(time*14)*.035)
+      ;(shieldRing.material as THREE.MeshBasicMaterial).opacity=state.shieldTimer>0?.18:.0
+      trailGeometry.setFromPoints(state.trail.map(point=>new THREE.Vector3(point.x,worldY(point.y),38)))
+      renderer.render(scene,camera)
+    }
 
-      const draw=()=>{
-        const t=state.elapsed
-        const maxCamera=Math.max(0,worldWidth-VIEW_WIDTH)
-        const targetCamera=Math.max(0,Math.min(maxCamera,state.player.x-VIEW_WIDTH*.42))
-        cameraX+=(targetCamera-cameraX)*.16
-        viewport.position.set((host.clientWidth-VIEW_WIDTH*viewportScale)/2-cameraX*viewportScale,(host.clientHeight-VIEW_HEIGHT*viewportScale)/2)
-        backdrop.clear()
-        backdrop.rect(0,0,worldWidth,VIEW_HEIGHT).fill({color:0x07111e,alpha:0.28})
-        backdrop.circle(480,275,280).fill({color:levelTheme(level.worldId).glow,alpha:0.035})
-        backdrop.circle(480,280,170).fill({color:levelTheme(level.worldId).accent,alpha:0.035})
-        for(const dot of dots){
-          const alpha=dot.alpha*(0.65+Math.sin(t*0.55+dot.phase)*0.3)
-          backdrop.circle(dot.x+Math.sin(t*0.18+dot.phase)*3,dot.y+Math.cos(t*0.15+dot.phase)*3,dot.r).fill({color:levelTheme(level.worldId).glow,alpha})
-        }
-
-        environment.clear()
-        environment.rect(0,565,worldWidth,35).fill({color:levelTheme(level.worldId).deep,alpha:0.98})
-        environment.rect(0,565,worldWidth,2).fill({color:levelTheme(level.worldId).accent,alpha:0.5})
-        for(let i=0;i<Math.ceil(worldWidth/86);i++){
-          const x=i*86+Math.sin(t*.24+i)*8
-          environment.moveTo(x,565).lineTo(x+25,VIEW_HEIGHT).stroke({color:levelTheme(level.worldId).accent,alpha:.08,width:1})
-        }
-        for(const [areaIndex,area] of (level.areas??[]).entries()){
-          const center=area.startX+480
-          const glow=levelTheme(level.worldId).glow
-          environment.roundRect(center-190,165,380,405,150).stroke({color:glow,alpha:.11,width:5})
-          environment.roundRect(center-160,190,320,375,130).stroke({color:levelTheme(level.worldId).accent,alpha:.16,width:2})
-          environment.rect(center-220,548,440,17).fill({color:levelTheme(level.worldId).platform,alpha:.28})
-          for(let column=0;column<5;column++){
-            const cx=area.startX+80+column*190
-            const columnHeight=135+(column%3)*48
-            environment.roundRect(cx,565-columnHeight,28,columnHeight,6).fill({color:levelTheme(level.worldId).platform,alpha:.18})
-            environment.roundRect(cx-6,565-columnHeight-5,40,8,4).fill({color:glow,alpha:.22})
-          }
-          environment.circle(center,252,areaIndex===3?72:56).stroke({color:glow,alpha:.12,width:2})
-          environment.circle(center,252,areaIndex===3?42:31).stroke({color:glow,alpha:.1,width:1})
-        }
-        for(const [gateIndex,gate] of (level.areaGates??[]).entries()){
-          const open=state.areaGates[gateIndex]
-          environment.rect(gate.x-7,210,14,355).fill({color:levelTheme(level.worldId).platform,alpha:open ? .06 : .32})
-          environment.rect(gate.x-3,210,6,355).fill({color:levelTheme(level.worldId).glow,alpha:open ? .08 : .32})
-          environment.arc(gate.x,290,42,Math.PI,Math.PI*2).stroke({color:levelTheme(level.worldId).glow,alpha:open ? .08 : .3,width:3})
-          environment.circle(gate.x-35,gate.y,open?21:17).stroke({color:open?0xd9ffe6:levelTheme(level.worldId).accent,alpha:.92,width:2})
-        }
-        if(level.mechanic==='beam'){
-          const route=[{x:24,y:505},...level.switches,{x:level.exit.x,y:level.exit.y}]
-          for(let i=0;i<route.length-1;i++){
-            environment.moveTo(route[i].x,route[i].y).lineTo(route[i+1].x,route[i+1].y).stroke({color:levelTheme(level.worldId).glow,alpha:state.pulseComplete?.72:.2,width:state.pulseComplete?4:2})
-          }
-          if(state.pulseComplete)environment.circle(level.exit.x,level.exit.y,46).stroke({color:levelTheme(level.worldId).glow,alpha:.55,width:3})
-        }
-        if(level.current>0){
-          for(let i=0;i<Math.max(3,(level.areas?.length??1)*2);i++){
-            const x=(Math.floor(i/2)*(level.areas?960:0))+235+(i%2)*410
-            const y=235+(i%2)*145
-            environment.circle(x,y,130).stroke({color:levelTheme(level.worldId).accent,alpha:.11,width:1})
-            environment.circle(x,y,90).stroke({color:levelTheme(level.worldId).accent,alpha:.08,width:1})
-            environment.arc(x,y,96,t*.45+i,t*.45+i+Math.PI*1.25).stroke({color:levelTheme(level.worldId).glow,alpha:.23,width:2})
-          }
-        }
-
-        trail.clear()
-        if(state.trail.length>1){
-          trail.moveTo(state.trail[0].x,state.trail[0].y)
-          for(let i=1;i<state.trail.length;i++)trail.lineTo(state.trail[i].x,state.trail[i].y)
-          trail.stroke({color:levelTheme(level.worldId).glow,alpha:.25,width:2})
-        }
-
-        platforms.clear()
-        for(const platform of state.platformRects){
-          platforms.roundRect(platform.x,platform.y,platform.w,platform.h,6).fill({color:levelTheme(level.worldId).platform,alpha:.93})
-          platforms.roundRect(platform.x,platform.y,platform.w,4,3).fill({color:levelTheme(level.worldId).glow,alpha:.48})
-          platforms.roundRect(platform.x+4,platform.y+platform.h-3,Math.max(0,platform.w-8),2,1).fill({color:0x07111e,alpha:.26})
-        }
-        if(level.mechanic==='bridge'&&!state.bridgeActive){
-          platforms.moveTo(270,535).lineTo(660,535).stroke({color:levelTheme(level.worldId).accent,alpha:.17,width:2})
-          for(let i=0;i<7;i++)platforms.circle(285+i*56,535,2).fill({color:levelTheme(level.worldId).glow,alpha:.24})
-        }
-
-        hazards.clear()
-        for(const hazard of level.hazards){
-          hazards.moveTo(hazard.x,hazard.y+hazard.h)
-          hazards.lineTo(hazard.x+hazard.w*.2,hazard.y)
-          hazards.lineTo(hazard.x+hazard.w*.4,hazard.y+hazard.h)
-          hazards.lineTo(hazard.x+hazard.w*.6,hazard.y)
-          hazards.lineTo(hazard.x+hazard.w*.8,hazard.y+hazard.h)
-          hazards.lineTo(hazard.x+hazard.w,hazard.y)
-          hazards.lineTo(hazard.x+hazard.w,hazard.y+hazard.h)
-          hazards.closePath().fill({color:0x9c617a,alpha:.82}).stroke({color:0xe4a9c0,alpha:.38,width:1})
-        }
-
-        switchGraphics.clear()
-        ;(level.areaGates??[]).forEach((gate,index)=>{
-          const open=state.areaGates[index]
-          const x=gate.x-35
-          switchGraphics.circle(x,gate.y,open?24:21).fill({color:levelTheme(level.worldId).accent,alpha:open ? .2 : .1})
-          switchGraphics.circle(x,gate.y,open?15:12).stroke({color:open?0xd9ffe6:levelTheme(level.worldId).glow,alpha:.92,width:2})
-          switchGraphics.moveTo(x-6,gate.y).lineTo(x+6,gate.y).stroke({color:0xffffff,alpha:open ? .9 : .55,width:2})
-        })
-        level.switches.forEach((node,index)=>{
-          const active=state.switches[index]
-          switchGraphics.circle(node.x,node.y,active?20:17).fill({color:levelTheme(level.worldId).accent,alpha:active?.22:.08})
-          switchGraphics.circle(node.x,node.y,active?12:10).stroke({color:active?0xd9ffe6:levelTheme(level.worldId).accent,alpha:active?.95:.55,width:2})
-          switchGraphics.circle(node.x,node.y,active?4:3).fill({color:active?0xffffff:levelTheme(level.worldId).glow,alpha:.9})
-        })
-
-        fragmentGraphics.clear()
-        level.fragments.forEach((fragment,index)=>{
-          if(state.collected[index]||!state.revealed[index])return
-          const pulse=1+Math.sin(t*3.1+index)*.13
-          const color=fragment.kind==='challenge'?0xffdf9c:fragment.kind==='hidden'?0xd4ffcf:levelTheme(level.worldId).glow
-          fragmentGraphics.circle(fragment.x,fragment.y,14*pulse).fill({color,alpha:.1})
-          fragmentGraphics.moveTo(fragment.x,fragment.y-8*pulse).lineTo(fragment.x+7*pulse,fragment.y).lineTo(fragment.x,fragment.y+8*pulse).lineTo(fragment.x-7*pulse,fragment.y).closePath().fill({color,alpha:.95})
-          fragmentGraphics.circle(fragment.x,fragment.y,2).fill({color:0xffffff,alpha:1})
-        })
-
-        portalGraphics.clear()
-        const portalReady=getExitReady(level,state)
-        portalGraphics.circle(level.exit.x,level.exit.y,32+Math.sin(t*2)*3).stroke({color:levelTheme(level.worldId).accent,alpha:portalReady?.9:.2,width:2})
-        portalGraphics.circle(level.exit.x,level.exit.y,22).stroke({color:levelTheme(level.worldId).glow,alpha:portalReady?.62:.14,width:1})
-        portalGraphics.circle(level.exit.x,level.exit.y,13).fill({color:levelTheme(level.worldId).glow,alpha:portalReady?.28:.05})
-        if(portalReady){
-          portalGraphics.arc(level.exit.x,level.exit.y,39,t*1.2,t*1.2+Math.PI*1.6).stroke({color:levelTheme(level.worldId).glow,alpha:.5,width:2})
-        }
-
-        effectGraphics.clear()
-        if(state.pulseFlash>0){
-          const radius=(1-state.pulseFlash/.45)*230
-          effectGraphics.circle(state.player.x,state.player.y,radius).stroke({color:levelTheme(level.worldId).glow,alpha:state.pulseFlash/.45*.45,width:3})
-        }
-        if(state.shieldTimer>0){
-          effectGraphics.circle(state.player.x,state.player.y,29+Math.sin(t*16)*2).stroke({color:0xc8edff,alpha:.8,width:2})
-        }
-        if(state.energy>0){
-          effectGraphics.circle(state.player.x,state.player.y,33+state.energy*.22).stroke({color:levelTheme(level.worldId).glow,alpha:.18+state.energy/150,width:2})
-        }
-
-        playerGraphics.clear()
-        const p=state.player
-        playerGraphics.circle(p.x,p.y,25).fill({color:levelTheme(level.worldId).glow,alpha:.035+Math.sin(t*4)*.012})
-        playerGraphics.circle(p.x,p.y,14).fill({color:levelTheme(level.worldId).glow,alpha:.12})
-        playerGraphics.circle(p.x,p.y,8).stroke({color:levelTheme(level.worldId).glow,alpha:.95,width:1.8})
-        playerGraphics.circle(p.x,p.y,4.7).fill({color:0xffffff,alpha:1})
-        for(let mote=0;mote<4;mote++){
-          const angle=t*(1.1+mote*.08)+mote*Math.PI/2
-          const radius=15+Math.sin(t*2+mote)*2
-          playerGraphics.circle(p.x+Math.cos(angle)*radius,p.y+Math.sin(angle)*radius,1.35).fill({color:levelTheme(level.worldId).glow,alpha:.74})
-        }
-        playerGraphics.circle(p.x+p.facing*3,p.y-1,1.2).fill({color:levelTheme(level.worldId).accent,alpha:1})
-      }
-
-      app.ticker.add((ticker)=>{
-        if(pausedRef.current){draw();return}
-        const dt=Math.min(ticker.deltaTime/60,.035)
+    const tick=(now:number)=>{
+      if(disposed)return
+      const dt=previousTime?Math.min((now-previousTime)/1000,.035):1/60
+      previousTime=now
+      visualTime+=dt
+      if(!pausedRef.current){
         const currentInput={...inputRef.current}
         currentInput.left=currentInput.left||keys.has('arrowleft')||keys.has('a')||pointerAxis<-.15
         currentInput.right=currentInput.right||keys.has('arrowright')||keys.has('d')||pointerAxis>.15
@@ -315,29 +561,47 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
           })
           updateClock=0
         }
-        draw()
-      })
-      return ()=>{
-        observer.disconnect()
-        host.removeEventListener('pointerdown',pointerDownHandler)
-        host.removeEventListener('pointermove',pointerMoveHandler)
-        host.removeEventListener('pointerup',pointerUpHandler)
-        host.removeEventListener('pointercancel',pointerUpHandler)
       }
+      draw(dt)
+      frameId=requestAnimationFrame(tick)
     }
-    let cleanup:(()=>void)|undefined
-    void setup().then(value=>{cleanup=value})
+    frameId=requestAnimationFrame(tick)
+
     return ()=>{
       disposed=true
-      cleanup?.()
+      cancelAnimationFrame(frameId)
+      observer.disconnect()
+      host.removeEventListener('pointerdown',pointerDownHandler)
+      host.removeEventListener('pointermove',pointerMoveHandler)
+      host.removeEventListener('pointerup',pointerUpHandler)
+      host.removeEventListener('pointercancel',pointerUpHandler)
       window.removeEventListener('keydown',keyDown)
       window.removeEventListener('keyup',keyUp)
-      keys.clear()
-      app?.destroy(true,{children:true})
+      gsap.killTweensOf(camera.position)
+      gsap.killTweensOf(playerGroup.scale)
+      gateVisuals.forEach(visual=>{gsap.killTweensOf(visual.group.scale);gsap.killTweensOf(visual.wallMaterial)})
+      switchVisuals.forEach(visual=>gsap.killTweensOf(visual.group.scale))
+      fragmentVisuals.forEach(visual=>gsap.killTweensOf(visual.group.scale))
+      gsap.killTweensOf(portalGroup.scale)
+      const geometries=new Set<THREE.BufferGeometry>()
+      const materials=new Set<THREE.Material>()
+      scene.traverse(object=>{
+        const mesh=object as THREE.Mesh
+        if(mesh.geometry)geometries.add(mesh.geometry)
+        if(mesh.material){
+          if(Array.isArray(mesh.material))mesh.material.forEach(material=>materials.add(material))
+          else materials.add(mesh.material)
+        }
+      })
+      geometries.forEach(geometry=>geometry.dispose())
+      materials.forEach(material=>material.dispose())
+      renderer.dispose()
+      renderer.forceContextLoss()
+      if(renderer.domElement.parentElement===host)host.removeChild(renderer.domElement)
     }
   },[level])
 
-  return <div ref={hostRef} className="pixi-game-world" />
+  return <div ref={hostRef} className="three-game-world" />
 }
 
 function levelTheme(worldId:string){
