@@ -143,10 +143,6 @@ export default function App(){
     setRewards(null);setPaused(false);setPlayingLevelId(null);setGameInput(EMPTY_INPUT)
     setPage('levels');await leaveImmersive()
   }
-  const continueAdventure=()=>{
-    const next=LEVELS.find(level=>levelUnlocked(level)&&!progress.completedLevels.includes(level.id))??LEVELS[0]
-    setSelectedWorldId(next.worldId);setSelectedLevelId(next.id);setPage('briefing')
-  }
   const openNovel=(id=storyBookmark)=>{setSelectedChapterId(id);setPage('novel')}
   const toggleFavourite=(id:string)=>{
     setFavorites(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id])
