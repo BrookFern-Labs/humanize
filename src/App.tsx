@@ -67,6 +67,8 @@ export default function App(){
   const selectedRelax=RELAX_ENVIRONMENTS.find(x=>x.id===selectedRelaxId)??RELAX_ENVIRONMENTS[0]
   const selectedChapter=STORY_CHAPTERS.find(x=>x.id===selectedChapterId)??STORY_CHAPTERS[0]
   const completedCount=progress.completedLevels.length
+  const journeyPercent=Math.round((completedCount/LEVELS.length)*100)
+  const nextJourneyLevel=LEVELS.find(level=>!progress.completedLevels.includes(level.id))??LEVELS[LEVELS.length-1]
   const totalFragments=Object.values(progress.levelStars).reduce((sum,n)=>sum+n,0)
   const currentWorldIndex=WORLDS.findIndex(w=>w.id===selectedWorldId)
   const worldLevels=getLevelsForWorld(selectedWorldId)
@@ -223,53 +225,73 @@ export default function App(){
 
   return <div className={'humanize-app '+(immersive?'is-immersive':'')} data-reduced-motion={reducedMotion?'true':'false'}>
     {!immersive&&<header className="site-header">
-      <button className="brand" onClick={()=>go('home')} aria-label="Humanize home"><span className="brand-orb"/>HUMANIZE</button>
+      <button className="brand" onClick={()=>go('home')} aria-label="Humanize home"><span className="brand-orb"/><span className="brand-word">HUMANIZE</span><sup>™</sup></button>
       <nav className={'global-nav '+(mobileMenu?'open':'')} aria-label="Humanize navigation">
-        {nav.map(([id,label])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}>{label}</button>)}
+        {nav.map(([id,label])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}><span className="nav-icon" aria-hidden="true">{({home:'⌂',games:'◈',relax:'✺',collections:'♡',about:'ⓘ'} as Record<string,string>)[id]}</span><span>{label}</span></button>)}
       </nav>
       <div className="header-tools">
-        <button className="sound-control" onClick={()=>setAmbientOn(v=>!v)} aria-label={ambientOn?'Mute ambient sound':'Enable ambient sound'} title="Ambient sound">{ambientOn?'♫':'♪'}<span>{ambientOn?'Sound on':'Sound off'}</span></button>
-        <button className="header-settings" onClick={()=>go('settings')} aria-label="Settings">⚙</button>
+        <button className="sound-control" onClick={()=>setAmbientOn(v=>!v)} aria-label={ambientOn?'Mute ambient sound':'Enable ambient sound'} title="Ambient sound">{ambientOn?'♫':'♪'}</button>
+        <button className="header-settings" onClick={()=>go('settings')} aria-label="Preferences" title="Preferences"><span className="header-avatar">✦</span></button>
         <button className="mobile-menu" onClick={()=>setMobileMenu(v=>!v)} aria-label="Toggle navigation">{mobileMenu?'×':'☰'}</button>
       </div>
     </header>}
 
     {page==='home'&&<main className="platform-home">
-      <section className="global-hero" style={{backgroundImage:"linear-gradient(90deg,rgba(4,15,25,.95) 0%,rgba(4,15,25,.74) 36%,rgba(4,15,25,.08) 100%),url('/art/global-home.svg')"}}>
+      <section className="global-hero" style={{backgroundImage:"linear-gradient(90deg,rgba(4,15,25,.88) 0%,rgba(4,15,25,.45) 45%,rgba(4,15,25,.12) 100%),url('/art/global-home.svg')"}}>
         <div className="hero-copy">
-          <p className="eyebrow">GAMES · STORIES · RELAXATION</p>
+          <p className="eyebrow">A HUMANIZE WORLD · GAMES · STORIES · RELAXATION</p>
           <h1>A world beyond<br/><em>the ordinary.</em></h1>
-          <p>Explore beautiful worlds, become part of unforgettable stories, or discover a quiet place of your own.</p>
-          <div className="hero-actions"><button className="button button-primary" onClick={()=>go('games')}>Explore games <span>↗</span></button><button className="button button-glass" onClick={()=>go('relax')}>Enter relaxation <span>→</span></button></div>
-          <div className="hero-caption">A LITTLE SPACE TO PLAY, READ AND BREATHE</div>
+          <p>Games, stories and quiet places to explore. Find an adventure, step into a comic, or make a little space to breathe.</p>
+          <div className="hero-actions">
+            <button className="button button-primary" onClick={()=>go('games')}>◈ &nbsp; Explore games <span>→</span></button>
+            <button className="button button-glass" onClick={()=>go('relax')}>✺ &nbsp; Find your quiet <span>→</span></button>
+          </div>
         </div>
-        <div className="hero-credit">ORIGINAL HUMANIZE WORLD ART · AWAKENING</div>
+        <div className="hero-credit">WORLDS TO EXPLORE · STORIES TO ENTER · SPACE TO BE</div>
       </section>
-      <section className="home-intro">
-        <p className="eyebrow">WELCOME TO HUMANIZE</p><h2>Find your own way<br/><em>through the worlds.</em></h2>
-        <p>Sometimes you want an adventure. Sometimes you want a story. Sometimes you just want to be somewhere peaceful. There is room for all three here.</p>
-      </section>
-      <section className="platform-destinations">
+
+      <section className="platform-destinations" aria-label="Explore Humanize">
         <article className="destination destination-games">
           <SceneImage src={GAME_RECORD.keyArt} alt="The Lost Light ancient luminous sanctuary"/>
-          <div><span className="eyebrow">INTERACTIVE WORLDS</span><h3>Games</h3><p>Enter adventures built from exploration, physics, discovery and story.</p><button className="text-action" onClick={()=>go('games')}>Browse games ↗</button></div>
+          <div><span className="eyebrow">FEATURED GAME</span><h3>The Lost Light</h3><p>A cinematic adventure across four connected worlds.</p><button className="text-action" onClick={()=>go('game-hub')}>Play adventure <span>→</span></button></div>
+        </article>
+        <article className="destination destination-comics">
+          <SceneImage src="/art/novel/prologue.svg" alt="The Lost Light comic story artwork"/>
+          <div><span className="eyebrow">ILLUSTRATED STORIES</span><h3>Comic Stories</h3><p>Follow rich illustrated journeys, one page at a time.</p><button className="text-action" onClick={()=>openNovel('prologue')}>Read comics <span>→</span></button></div>
         </article>
         <article className="destination destination-relax">
-          <SceneImage src="/art/relax/infinite-ripple.svg" alt="Moonlit lake relaxation environment"/>
-          <div><span className="eyebrow">A MOMENT THAT BELONGS TO YOU</span><h3>Relaxation</h3><p>Ten standalone places to touch, explore, listen and unwind.</p><button className="text-action" onClick={()=>go('relax')}>Find your quiet ↗</button></div>
-        </article>
-        <article className="destination destination-collections">
-          <SceneImage src="/art/relax/resonance-garden.svg" alt="A garden of glowing discoveries"/>
-          <div><span className="eyebrow">KEPT MOMENTS</span><h3>Collections</h3><p>Keep favourite experiences, reading places and discoveries.</p><button className="text-action" onClick={()=>go('collections')}>Explore collections ↗</button></div>
+          <SceneImage src="/art/relax/resonance-garden.svg" alt="A glowing garden relaxation environment"/>
+          <div><span className="eyebrow">RELAXATION</span><h3>Relaxation Worlds</h3><p>Ten interactive spaces to pause, breathe and reset.</p><button className="text-action" onClick={()=>go('relax')}>Explore worlds <span>→</span></button></div>
         </article>
       </section>
-      <section className="featured-game">
-        <div className="featured-copy"><p className="eyebrow">FIRST HUMANIZE ORIGINAL</p><h2>The Lost Light</h2><p>A tiny particle wakes in a forgotten sanctuary. Four worlds have lost their connection. A journey begins with one small light.</p><div className="feature-meta"><span>4 WORLDS</span><span>40 LEVELS</span><span>ONE CONTINUOUS STORY</span></div><button className="button button-primary" onClick={()=>go('game-hub')}>Explore The Lost Light <span>↗</span></button></div>
-        <SceneImage src={GAME_RECORD.keyArt} alt="The Lost Light key art" className="feature-art"/>
-      </section>
-      <section className="home-story">
-        <SceneImage src="/art/novel/prologue.svg" alt="The Lost Light comic opening artwork"/>
-        <div><p className="eyebrow">THE LOST LIGHT · COMIC SERIES</p><h2>A story to<br/><em>get lost in.</em></h2><p>Follow the adventure frame by frame, with illustrated scenes, narration boxes and expressive character dialogue.</p><button className="text-action" onClick={()=>openNovel('prologue')}>Read the comic ↗</button></div>
+
+      <section className="home-dashboard-grid">
+        <article className="home-dashboard-panel journey-panel">
+          <header className="home-panel-heading"><div><span className="panel-symbol">✧</span><h2>Continue your journey</h2></div><button onClick={()=>go('worlds')}>View all <span>→</span></button></header>
+          <div className="home-continue-card">
+            <SceneImage src={WORLD_ART[nextJourneyLevel.worldId]} alt={nextJourneyLevel.title+' world artwork'}/>
+            <div className="home-continue-copy">
+              <span className="eyebrow">{nextJourneyLevel.worldId.toUpperCase()} · LEVEL {String(nextJourneyLevel.number).padStart(2,'0')}</span>
+              <h3>{completedCount>=LEVELS.length?'The journey is complete':nextJourneyLevel.title}</h3>
+              <p>{completedCount>=LEVELS.length?'Return to your favourite world and play again.':'Your next chapter is waiting in The Lost Light.'}</p>
+              <div className="home-progress-row"><div className="home-progress-track"><i style={{width:journeyPercent+'%'}}/></div><b>{journeyPercent}% Complete</b></div>
+            </div>
+            <button className="home-continue-button" onClick={()=>completedCount>=LEVELS.length?openLevel(nextJourneyLevel.id):openLevel(nextJourneyLevel.id)}>{completedCount>=LEVELS.length?'Replay':'Continue'} <span>→</span></button>
+          </div>
+        </article>
+        <article className="home-dashboard-panel worlds-panel">
+          <header className="home-panel-heading"><div><span className="panel-symbol">♡</span><h2>Your Collections</h2></div><button onClick={()=>go('collections')}>View all <span>→</span></button></header>
+          <div className="home-world-collection">
+            {WORLDS.map((world,index)=>{
+              const done=getLevelsForWorld(world.id).filter(level=>progress.completedLevels.includes(level.id)).length
+              return <button key={world.id} className="home-world-card" disabled={!worldUnlocked(index)} onClick={()=>openWorld(world.id)}>
+                <SceneImage src={WORLD_ART[world.id]} alt={world.name}/>
+                <b>{world.name}</b>
+                <small>{done}/10 restored</small>
+              </button>
+            })}
+          </div>
+        </article>
       </section>
     </main>}
 
@@ -328,33 +350,42 @@ export default function App(){
     </main>}
 
     {page==='novel'&&<main className="comic-reader-page">
-      <div className="comic-topbar">
-        <button className="back-crumb" onClick={()=>go('game-hub')}>← The Lost Light</button>
-        <span>HUMANIZE COMICS <i>×</i> THE LOST LIGHT</span>
-        <button onClick={()=>go('settings')}>Display settings ⚙</button>
-      </div>
+      <div className="comic-breadcrumb"><button onClick={()=>go('games')}>Games</button><span>›</span><button onClick={()=>go('game-hub')}>The Lost Light</button><span>›</span><b>Illustrated Comic</b></div>
       <div className="comic-layout">
+        <aside className="comic-game-rail">
+          <div className="comic-game-cover"><SceneImage src="/art/the-lost-light-keyart.svg" alt="The Lost Light cover artwork"/><div><span>HUMANIZE ORIGINAL</span><b>THE<br/>LOST LIGHT</b></div></div>
+          <nav className="comic-game-nav" aria-label="The Lost Light navigation">
+            <button onClick={()=>go('game-hub')}><span>⌂</span> Overview</button>
+            <button onClick={()=>go('worlds')}><span>▷</span> Play Adventure</button>
+            <button className="active"><span>▣</span> Illustrated Comic</button>
+            <button onClick={()=>go('trailer')}><span>▻</span> Trailer</button>
+            <button onClick={()=>go('collections')}><span>♧</span> Collections</button>
+          </nav>
+          <div className="comic-rail-progress"><span>STORY PROGRESS</span><b>{chapterProgress}%</b><div><i style={{width:chapterProgress+'%'}}/></div><button onClick={()=>setStoryBookmark(selectedChapterId)}>♧ &nbsp; Bookmark issue</button></div>
+        </aside>
+
         <aside className="comic-issue-rail">
-          <p className="eyebrow">THE STORY</p>
-          <h3>Read by <em>issue.</em></h3>
+          <div className="comic-issue-heading-small"><span className="eyebrow">THE LOST LIGHT</span><h2>Illustrated Comic</h2></div>
+          <div className="comic-issue-tabs"><span className="active">Volumes</span><span>Chapters</span></div>
           <div className="comic-issue-list">{STORY_CHAPTERS.map((chapter,index)=><button key={chapter.id} className={selectedChapterId===chapter.id?'active':''} onClick={()=>selectComicIssue(chapter.id)}>
             <span>ISSUE {String(index+1).padStart(2,'0')} · {chapter.act.replace(' — ',' / ').toUpperCase()}</span>
             <b>{chapter.title}</b>
           </button>)}</div>
           <div className="comic-bookmark-state"><span>READING PROGRESS</span><b>{chapterProgress}%</b><div><i style={{width:chapterProgress+'%'}}/></div></div>
         </aside>
+
         <section className="comic-reading-stage">
           <header className="comic-issue-heading">
-            <div className="comic-publisher-line"><span>HUMANIZE ORIGINAL</span><span>ISSUE {String(chapterIndex+1).padStart(2,'0')}</span><span>ALL AGES</span></div>
+            <div className="comic-publisher-line"><span>VOLUME {Math.floor(chapterIndex/5)+1}</span><span>CHAPTER {chapterIndex+1}</span><span>ISSUE {String(chapterIndex+1).padStart(2,'0')}</span></div>
             <div className="comic-heading-copy"><p className="eyebrow">{selectedChapter.act.toUpperCase()}</p><h1>{selectedChapter.title}</h1><p>{selectedChapter.subtitle}</p></div>
-            <div className="comic-issue-mark" aria-hidden="true">✦<span>THE<br/>LOST<br/>LIGHT</span></div>
+            <div className="comic-header-controls"><button disabled={chapterIndex===0&&comicPage===0} onClick={()=>comicPage>0?moveComicPage(-1):changeComicIssue(-1)} aria-label="Previous page">‹</button><span>{comicPage+1} / {comicPageCount}</span><button disabled={chapterIndex===STORY_CHAPTERS.length-1&&comicPage===comicPageCount-1} onClick={()=>comicPage<comicPageCount-1?moveComicPage(1):changeComicIssue(1)} aria-label="Next page">›</button></div>
           </header>
           <div className="comic-paper">
             <div className="comic-page-meta"><span>THE LOST LIGHT · {selectedChapter.title.toUpperCase()}</span><span>PAGE {String(comicPage+1).padStart(2,'0')} / {String(comicPageCount).padStart(2,'0')}</span></div>
             <div className="comic-panels-grid" style={{fontSize:storyFont}}>
               {comicPageBlocks.map((block,index)=>renderComicPanel(block,index))}
             </div>
-            <div className="comic-page-footer"><span>KEEP TURNING THE PAGE</span><b>{String(comicPage+1).padStart(2,'0')}</b><span>THE LOST LIGHT</span></div>
+            <div className="comic-page-footer"><span>HUMANIZE COMICS</span><b>{String(comicPage+1).padStart(2,'0')}</b><span>THE LOST LIGHT</span></div>
           </div>
           <div className="comic-navigation">
             <button className="comic-nav-button" disabled={chapterIndex===0&&comicPage===0} onClick={()=>comicPage>0?moveComicPage(-1):changeComicIssue(-1)}>← PREVIOUS</button>
@@ -367,6 +398,26 @@ export default function App(){
             <button onClick={()=>setStoryBookmark(selectedChapterId)}>☆ SAVE ISSUE</button>
           </div>
         </section>
+
+        <aside className="comic-details-rail">
+          <div className="comic-detail-art"><SceneImage src={comicBackdrop} alt={selectedChapter.title+' artwork'}/></div>
+          <span className="eyebrow">CHAPTER {chapterIndex+1}</span>
+          <h2>{selectedChapter.title}</h2>
+          <p>{selectedChapter.synopsis}</p>
+          <div className="comic-detail-stats"><span>▤ &nbsp; {selectedChapter.blocks.length} panels</span><span>◷ &nbsp; ~{selectedChapter.readingMinutes} min read</span><span>✦ &nbsp; Story · Adventure · Mystery</span></div>
+          <button className="comic-details-continue" onClick={()=>comicPage<comicPageCount-1?moveComicPage(1):changeComicIssue(1)}>Continue Reading <span>›</span></button>
+          <div className="comic-page-thumbnails">
+            <h3>Chapter Pages</h3>
+            <div>{Array.from({length:Math.min(6,comicPageCount)},(_,pageIndex)=>{
+              const thumbBlock=selectedChapter.blocks[pageIndex*comicPanelsPerPage]
+              const thumbArt=thumbBlock?.type==='scene'?thumbBlock.image:comicBackdrop
+              return <button key={pageIndex} className={comicPage===pageIndex?'active':''} onClick={()=>setComicPage(pageIndex)}>
+                <SceneImage src={thumbArt} alt={'Page '+(pageIndex+1)}/>
+                <span>{pageIndex+1}</span>
+              </button>
+            })}</div>
+          </div>
+        </aside>
       </div>
     </main>}
 
@@ -376,6 +427,11 @@ export default function App(){
 
     {page==='settings'&&<main className="content-page settings-page"><button className="back-crumb" onClick={()=>go('home')}>← Home</button><section className="page-lead"><p className="eyebrow">HUMANIZE PREFERENCES</p><h1>Make the space<br/><em>your own.</em></h1></section><div className="settings-list"><label><span><b>Ambient soundscapes</b><small>Adaptive environmental sound across Humanize.</small></span><input type="checkbox" checked={ambientOn} onChange={e=>setAmbientOn(e.target.checked)}/></label><label><span><b>Interaction sound effects</b><small>Soft movement, discovery and interface feedback.</small></span><input type="checkbox" checked={effectsOn} onChange={e=>setEffectsOn(e.target.checked)}/></label><label><span><b>Haptic feedback</b><small>Subtle response on supported mobile devices.</small></span><input type="checkbox" checked={hapticsOn} onChange={e=>setHapticsOn(e.target.checked)}/></label><label><span><b>Reduce motion</b><small>Reduce non-essential animation and scene movement.</small></span><input type="checkbox" checked={reducedMotion} onChange={e=>setReducedMotion(e.target.checked)}/></label></div></main>}
 
-    {!immersive&&<footer className="site-footer"><span>HUMANIZE</span><span>Games · Stories · Relaxation</span><button onClick={()=>go('about')}>About Humanize ↗</button><button onClick={()=>go('settings')}>Preferences</button></footer>}
+    {!immersive&&<footer className="site-footer">
+      <div className="footer-brand"><span className="brand-orb"/>HUMANIZE</div>
+      <span className="footer-motto">Games · Stories · Relaxation</span>
+      <div className="footer-company"><b>BrookFern Labs</b><a href="mailto:brookfern7@gmail.com">brookfern7@gmail.com</a></div>
+      <div className="footer-links"><button onClick={()=>go('about')}>About</button><button onClick={()=>go('settings')}>Preferences</button></div>
+    </footer>}
   </div>
 }
