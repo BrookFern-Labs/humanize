@@ -158,13 +158,13 @@ export default function RelaxCanvas({experience,density,onCanvasReady}:Props){
           const petals=8
           for(let i=0;i<petals;i++){
             const angle=i/petals*Math.PI*2+time*.22
-            effects.ellipse(pointer.x+Math.cos(angle)*35,pointer.y+Math.sin(angle)*35,7,19,angle).stroke({color:palette.accent,alpha:.25,width:1})
+            effects.ellipse(pointer.x+Math.cos(angle)*35,pointer.y+Math.sin(angle)*35,7,19).stroke({color:palette.accent,alpha:.25,width:1})
           }
           effects.circle(pointer.x,pointer.y,8+Math.sin(time*2)*2).stroke({color:palette.accent,alpha:.55,width:1})
         }
         if(experience==='liquid-touch'&&pointer.active){
-          effects.ellipse(pointer.x,pointer.y,47+Math.abs(dx)*.22,30+Math.abs(dy)*.18,time*.1).stroke({color:palette.accent,alpha:.42,width:2})
-          effects.ellipse(pointer.x,pointer.y,30,18,time*.1).stroke({color:palette.particle,alpha:.27,width:1})
+          effects.ellipse(pointer.x,pointer.y,47+Math.abs(dx)*.22,30+Math.abs(dy)*.18).stroke({color:palette.accent,alpha:.42,width:2})
+          effects.ellipse(pointer.x,pointer.y,30,18).stroke({color:palette.particle,alpha:.27,width:1})
         }
         if(experience==='universe'){
           effects.circle(width/2,height/2,Math.min(width,height)*.2).stroke({color:palette.accent,alpha:.08,width:1})
