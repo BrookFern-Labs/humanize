@@ -34,6 +34,7 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
     let pointerStartY=0
     let pointerAxis=0
     let pointerCharge=false
+    let pointerStartedAt=0
     let tapJumpTimer=0
     const keyDown=(event:KeyboardEvent)=>{const key=event.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' ','e','q','p','g','shift'].includes(key)){keys.add(key);event.preventDefault()}}
     const keyUp=(event:KeyboardEvent)=>keys.delete(event.key.toLowerCase())
@@ -89,6 +90,7 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
         pointerStartY=event.clientY
         pointerAxis=0
         pointerCharge=false
+        pointerStartedAt=performance.now()
         try{host.setPointerCapture(event.pointerId)}catch{}
       }
       const pointerMoveHandler=(event:PointerEvent)=>{
@@ -98,7 +100,6 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
         if(Math.abs(dx)>12||Math.abs(dy)>12)pointerAxis=Math.max(-1,Math.min(1,dx/58))
         if(level.ability==='attraction'||level.ability==='multi')pointerCharge=performance.now()-pointerStartedAt>550
       }
-      let pointerStartedAt=0
       const pointerUpHandler=(event:PointerEvent)=>{
         if(!pointerDown)return
         const dx=event.clientX-pointerStartX
@@ -233,7 +234,7 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
         currentInput.right=currentInput.right||keys.has('arrowright')||keys.has('d')||pointerAxis>.15
         currentInput.jump=currentInput.jump||keys.has('arrowup')||keys.has('w')||keys.has(' ')||tapJumpTimer>0
         tapJumpTimer=Math.max(0,tapJumpTimer-dt)
-        currentInput.charge=currentInput.charge||pointerCharge
+        currentInput.charge=currentInput.charge||pointerCharge||(pointerDown&&(level.ability==='attraction'||level.ability==='multi')&&performance.now()-pointerStartedAt>550)
         currentInput.action=currentInput.action||keys.has('e')
         currentInput.charge=currentInput.charge||keys.has('q')
         currentInput.pulse=currentInput.pulse||keys.has('p')
@@ -262,7 +263,13 @@ export default function GameCanvas({ level,input,onUpdate,onComplete }:Props) {
         }
         draw()
       })
-      return ()=>observer.disconnect()
+      return ()=>{
+        observer.disconnect()
+        host.removeEventListener('pointerdown',pointerDownHandler)
+        host.removeEventListener('pointermove',pointerMoveHandler)
+        host.removeEventListener('pointerup',pointerUpHandler)
+        host.removeEventListener('pointercancel',pointerUpHandler)
+      }
     }
     let cleanup:(()=>void)|undefined
     void setup().then(value=>{cleanup=value})
