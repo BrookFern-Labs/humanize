@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Resonance Garden — The Listening Stones</title><desc id="desc">A quiet garden with a reflective pond, old steps, small trees and resonant stone markers.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#0a1c20"/><stop offset=".55" stop-color="#205044"/><stop offset="1" stop-color="#091817"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#205044"/><stop offset="1" stop-color="#091817"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#d4f4cf" stop-opacity=".95"/><stop offset=".55" stop-color="#8ed5bd" stop-opacity=".3"/><stop offset="1" stop-color="#8ed5bd" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4f4cf" stop-opacity=".02"/><stop offset=".7" stop-color="#d4f4cf" stop-opacity=".18"/><stop offset="1" stop-color="#d4f4cf" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1080" cy="320" rx="340" ry="245" fill="#8ed5bd" opacity=".11" filter="url(#soft)"/>
+<path d="M0 500 Q150 310 350 430 T740 390 T1100 410 T1600 350 L1600 700 L0 700Z" fill="#143a32"/><g fill="#0c2b26"><path d="M150 610 Q80 280 240 170 Q385 320 310 610Z"/><path d="M1250 610 Q1190 270 1370 140 Q1510 310 1430 610Z"/></g>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#091817" opacity=".52"/>
+<path d="M0 650 Q220 555 440 640 T860 620 T1260 620 T1600 650 L1600 790 L0 790Z" fill="#123e35"/><path d="M420 670 Q590 570 780 670 T1160 665" stroke="#69bfa7" stroke-width="34" fill="none" opacity=".3"/><g fill="#587a6a"><ellipse cx="270" cy="610" rx="70" ry="35"/><ellipse cx="1270" cy="600" rx="80" ry="37"/></g>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 790 Q220 710 430 785 T850 775 T1260 760 T1600 790 L1600 900 L0 900Z" fill="#071914"/><g fill="#9bbaa0"><path d="M630 720 L670 640 L710 720Z"/><path d="M820 745 L850 670 L880 745Z"/><circle cx="350" cy="740" r="8"/><circle cx="1240" cy="730" r="7"/></g><path d="M480 760 Q800 705 1120 760" stroke="#6ac1b0" stroke-width="4" fill="none" opacity=".45"/>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#d4f4cf" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M920 0 L1025 0 L720 710 L650 710Z" fill="url(#beam)"/>
+<path d="M1095 0 L1178 0 L985 665 L935 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1080" cy="320" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1080" cy="320" r="34" fill="url(#glow)"/><circle cx="1080" cy="320" r="8" fill="#fff"/>
+<circle cx="1080" cy="320" r="19" stroke="#d4f4cf" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1058 338 Q970 390 880 362 T755 398" stroke="#d4f4cf" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1058 338 Q970 390 880 362 T755 398" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
