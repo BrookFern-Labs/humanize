@@ -5,6 +5,7 @@ import GameCanvas from './components/GameCanvas'
 import { LEVELS, WORLDS, getLevel, getLevelsForWorld, type LevelDef } from './game/levelCatalog'
 import type { GameInput } from './game/gameEngine'
 import { useProgress } from './hooks/useProgress'
+import { startAmbientSound } from './game/audio'
 
 type Screen='home'|'relax'|'adventure'|'collection'|'settings'
 type Rewards={completion:number;optional:number;challenge:number;total:number}
@@ -52,6 +53,7 @@ export default function App(){
   const selectedRelax=useMemo(()=>experiences.find((item)=>item.id===selectedExperience)??experiences[0],[selectedExperience])
   const totalStars=Object.values(progress.levelStars).reduce((sum,value)=>sum+value,0)
   useEffect(()=>{if(!breathing)return;const timer=window.setTimeout(()=>setBreathing(false),12000);return()=>window.clearTimeout(timer)},[breathing])
+  useEffect(()=>{if(!ambientOn)return;return startAmbientSound()},[ambientOn])
   const completedCount=progress.completedLevels.length
 
   const worldUnlocked=(worldIndex:number)=>{
@@ -204,7 +206,7 @@ export default function App(){
       </div>
       <div className={'relax-play-space relax-'+selectedExperience}>
         <div className="relax-play-heading"><div><span className="relax-current-symbol">{selectedRelax.icon}</span><div><h3>{selectedRelax.name}</h3><p>{selectedRelax.detail}</p></div></div><div className="relax-toolbar"><label>PARTICLES <input aria-label="Particle density" type="range" min="0.45" max="1.65" step="0.1" value={density} onChange={(event)=>setDensity(Number(event.target.value))}/></label><button className="small-outline-button" onClick={()=>setBreathing((value)=>!value)}>{breathing?'Stop breathing':'Breathing cycle'}</button><button className="small-outline-button" onClick={saveCreation}>↓ Save image</button></div></div>
-        <div className="relax-canvas-frame"><RelaxCanvas experience={selectedExperience} density={density} onCanvasReady={(canvas)=>{relaxCanvasRef.current=canvas}}/><span className="relax-canvas-hint">{selectedRelax.interaction.toUpperCase()} TO INTERACT</span>{breathing&&<div className="relax-breath-overlay"><div className="relax-breath-orb"><span>inhale</span><b>exhale</b></div><small>FOLLOW THE LIGHT · 12 SECONDS</small></div>}</div>
+        <div className="relax-canvas-frame"><RelaxCanvas experience={selectedExperience} density={density} soundEffects={effectsOn} onCanvasReady={(canvas)=>{relaxCanvasRef.current=canvas}}/><span className="relax-canvas-hint">{selectedRelax.interaction.toUpperCase()} TO INTERACT</span>{breathing&&<div className="relax-breath-overlay"><div className="relax-breath-orb"><span>inhale</span><b>exhale</b></div><small>FOLLOW THE LIGHT · 12 SECONDS</small></div>}</div>
         <div className="relax-play-footer"><span>✧ A MOMENT THAT BELONGS TO YOU</span><button className="text-link" onClick={()=>{setSelectedExperience('particle-pop');setDensity(1);setBreathing(false)}}>Restore default ↻</button></div>
       </div>
     </section>}
@@ -223,7 +225,7 @@ export default function App(){
         </div>
         <div className="game-objective-bar"><span>{gameInfo.exitReady?'PORTAL OPEN':'CURRENT OBJECTIVE'}</span><b>{gameInfo.objective||playingLevel.objective}</b><span className="deaths-counter">RECOVERIES {gameInfo.deaths}</span></div>
         <div className="game-stage-shell">
-          <GameCanvas key={playingLevel.id+'-'+gameRevision} level={playingLevel} input={gameInput} paused={paused} onUpdate={setGameInfo} onComplete={completeLevel}/>
+          <GameCanvas key={playingLevel.id+'-'+gameRevision} level={playingLevel} input={gameInput} paused={paused} soundEffects={effectsOn} onUpdate={setGameInfo} onComplete={completeLevel}/>
           {rewards&&<div className="game-result-overlay">
             <div className="result-modal">
               <span className="result-spark">✧</span><p className="eyebrow">LEVEL RESTORED</p><h3>{playingLevel.title}</h3><p className="result-story">{playingLevel.after}</p>
