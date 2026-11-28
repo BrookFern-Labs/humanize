@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Application, Container, Graphics } from 'pixi.js'
 import { playEffect } from '../game/audio'
 
-export type RelaxExperience = 'particle-pop'|'magnetic-field'|'liquid-touch'|'particle-flow'|'infinite-ripple'|'gravity-playground'|'universe'|'bloom'
+export type RelaxExperience = 'particle-pop'|'magnetic-field'|'liquid-touch'|'particle-flow'|'infinite-ripple'|'gravity-playground'|'universe'|'bloom'|'aurora-drift'|'resonance-garden'
 
 interface Props { experience:RelaxExperience; density:number; soundEffects:boolean; onCanvasReady?:(canvas:HTMLCanvasElement|null)=>void }
 
@@ -18,6 +18,8 @@ const palettes:Record<RelaxExperience,{background:number;particle:number;accent:
   'gravity-playground':{background:0x171323,particle:0xf0c5df,accent:0xffe1b5},
   universe:{background:0x0c0d1d,particle:0xd8ceff,accent:0xb9c9ff},
   bloom:{background:0x131923,particle:0xc5ebc9,accent:0xf6c7e0},
+  'aurora-drift':{background:0x061a29,particle:0xb7fff0,accent:0x6edfc8},
+  'resonance-garden':{background:0x0a1e1b,particle:0xd4f4cf,accent:0x8ed5bd},
 }
 
 export default function RelaxCanvas({experience,density,soundEffects,onCanvasReady}:Props){
@@ -41,7 +43,7 @@ export default function RelaxCanvas({experience,density,soundEffects,onCanvasRea
 
     const setup=async()=>{
       app=new Application()
-      await app.init({background:palette.background,antialias:true,resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,resizeTo:host})
+      await app.init({backgroundAlpha:0,antialias:true,resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,resizeTo:host})
       if(disposed){app.destroy(true);return}
       host.appendChild(app.canvas)
       readyRef.current?.(app.canvas)
@@ -55,6 +57,7 @@ export default function RelaxCanvas({experience,density,soundEffects,onCanvasRea
         graphic.circle(0,0,size).fill({color:i%9===0?palette.accent:palette.particle,alpha:.46+Math.random()*.42})
         const x=Math.random()*width
         const y=Math.random()*height
+        graphic.position.set(x,y)
         layer.addChild(graphic)
         dots.push({graphic,x,y,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,homeX:x,homeY:y,phase:Math.random()*Math.PI*2,size})
       }
@@ -103,7 +106,7 @@ export default function RelaxCanvas({experience,density,soundEffects,onCanvasRea
           const mx=px-pointer.x
           const my=py-pointer.y
           const dist=Math.hypot(mx,my)||1
-          const reach=experience==='magnetic-field'?210:experience==='liquid-touch'?170:experience==='bloom'?145:125
+          const reach=experience==='magnetic-field'?210:experience==='liquid-touch'?170:experience==='bloom'||experience==='resonance-garden'?145:experience==='aurora-drift'?230:125
 
           if(pointer.active&&dist<reach){
             const direction=experience==='magnetic-field'?-1:1
@@ -118,7 +121,7 @@ export default function RelaxCanvas({experience,density,soundEffects,onCanvasRea
               dot.vx+=dx*.08
               dot.vy+=dy*.08
             }
-            if(experience==='bloom'){
+            if(experience==='bloom'||experience==='resonance-garden'){
               const angle=Math.atan2(my,mx)
               dot.vx+=Math.cos(angle+Math.PI/2)*force*dt*7
               dot.vy+=Math.sin(angle+Math.PI/2)*force*dt*7
@@ -128,6 +131,14 @@ export default function RelaxCanvas({experience,density,soundEffects,onCanvasRea
           if(experience==='gravity-playground'){
             dot.vy+=260*dt
             if(dot.graphic.y>height-8){dot.graphic.y=height-8;dot.vy*=-.86;dot.vx*=.985}
+          }else if(experience==='aurora-drift'){
+            const wave=Math.sin(time*.42+dot.phase)*.8
+            dot.vx+=(dot.homeX-dot.graphic.x)*.0015+wave*.18
+            dot.vy+=(dot.homeY-dot.graphic.y)*.0012+Math.cos(time*.55+dot.phase)*.14
+          }else if(experience==='resonance-garden'){
+            dot.vx+=(dot.homeX-dot.graphic.x)*.003
+            dot.vy+=(dot.homeY-dot.graphic.y)*.003
+            if(pointer.active&&dist<reach){const angle=Math.atan2(my,mx);dot.vx+=Math.cos(angle+Math.PI/2)*.8*dt*12;dot.vy+=Math.sin(angle+Math.PI/2)*.8*dt*12}
           }else if(experience==='universe'){
             const cx=width/2;const cy=height/2
             const ox=dot.graphic.x-cx;const oy=dot.graphic.y-cy
@@ -169,6 +180,15 @@ export default function RelaxCanvas({experience,density,soundEffects,onCanvasRea
         if(experience==='liquid-touch'&&pointer.active){
           effects.ellipse(pointer.x,pointer.y,47+Math.abs(dx)*.22,30+Math.abs(dy)*.18).stroke({color:palette.accent,alpha:.42,width:2})
           effects.ellipse(pointer.x,pointer.y,30,18).stroke({color:palette.particle,alpha:.27,width:1})
+        }
+        if(experience==='aurora-drift'){
+          for(let band=0;band<4;band++){
+            const y=height*.2+band*height*.13
+            effects.moveTo(0,y+Math.sin(time*.45+band)*18).bezierCurveTo(width*.25,y-35+Math.sin(time*.3+band)*22,width*.62,y+45+Math.cos(time*.35+band)*25,width,y-12+Math.sin(time*.4+band)*18).stroke({color:palette.accent,alpha:.2-band*.025,width:2+band})
+          }
+        }
+        if(experience==='resonance-garden'&&pointer.active){
+          for(let ring=0;ring<4;ring++)effects.circle(pointer.x,pointer.y,28+ring*18+Math.sin(time*2+ring)*4).stroke({color:palette.accent,alpha:.28-ring*.05,width:1.2})
         }
         if(experience==='universe'){
           effects.circle(width/2,height/2,Math.min(width,height)*.2).stroke({color:palette.accent,alpha:.08,width:1})
