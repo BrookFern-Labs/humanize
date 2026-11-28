@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Particle Flow — The Luminous Valley</title><desc id="desc">A winding river in a quiet valley with old bridges, grasses and drifting light.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#071b2c"/><stop offset=".55" stop-color="#1b4960"/><stop offset="1" stop-color="#071725"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4960"/><stop offset="1" stop-color="#071725"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#bcefff" stop-opacity=".95"/><stop offset=".55" stop-color="#62c4e9" stop-opacity=".3"/><stop offset="1" stop-color="#62c4e9" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcefff" stop-opacity=".02"/><stop offset=".7" stop-color="#bcefff" stop-opacity=".18"/><stop offset="1" stop-color="#bcefff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1120" cy="300" rx="340" ry="245" fill="#62c4e9" opacity=".11" filter="url(#soft)"/>
+<path d="M0 520 L160 240 L310 430 L480 170 L620 435 L780 210 L930 440 L1120 190 L1270 435 L1430 240 L1600 450 L1600 720 L0 720Z" fill="#102f45"/><path d="M0 610 Q200 470 410 590 T820 560 T1210 590 T1600 530 L1600 740 L0 740Z" fill="#0e3746"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#071725" opacity=".52"/>
+<path d="M0 690 Q230 570 440 660 T840 655 T1240 650 T1600 680 L1600 790 L0 790Z" fill="#0b2f3b"/><path d="M0 730 Q240 650 470 720 T930 705 T1390 710 T1600 700" stroke="#58c6ce" stroke-width="35" opacity=".55" fill="none"/><path d="M0 730 Q240 650 470 720 T930 705 T1390 710 T1600 700" stroke="#b7f5ef" stroke-width="3" opacity=".6" fill="none"/>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 810 Q250 735 460 810 T900 800 T1320 820 T1600 790 L1600 900 L0 900Z" fill="#061b25"/><g fill="#477c68"><path d="M150 830 q-30 -100 12 -150 q38 45 -12 150Z"/><path d="M230 830 q0 -110 55 -140 q25 66 -55 140Z"/><path d="M1300 835 q-10 -125 45 -160 q45 60 -45 160Z"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#bcefff" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M960 0 L1065 0 L760 710 L690 710Z" fill="url(#beam)"/>
+<path d="M1135 0 L1218 0 L1025 665 L975 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1120" cy="300" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1120" cy="300" r="34" fill="url(#glow)"/><circle cx="1120" cy="300" r="8" fill="#fff"/>
+<circle cx="1120" cy="300" r="19" stroke="#bcefff" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1098 318 Q1010 370 920 342 T795 378" stroke="#bcefff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1098 318 Q1010 370 920 342 T795 378" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
