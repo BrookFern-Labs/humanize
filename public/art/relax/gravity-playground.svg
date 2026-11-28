@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Gravity Playground — The Old Observatory</title><desc id="desc">A mechanical stone observatory with suspended boulders, hanging rings and a glass roof.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#0b1727"/><stop offset=".55" stop-color="#283c55"/><stop offset="1" stop-color="#0a1421"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#283c55"/><stop offset="1" stop-color="#0a1421"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#e3dcff" stop-opacity=".95"/><stop offset=".55" stop-color="#aa9be9" stop-opacity=".3"/><stop offset="1" stop-color="#aa9be9" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3dcff" stop-opacity=".02"/><stop offset=".7" stop-color="#e3dcff" stop-opacity=".18"/><stop offset="1" stop-color="#e3dcff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="980" cy="300" rx="340" ry="245" fill="#aa9be9" opacity=".11" filter="url(#soft)"/>
+<path d="M100 620 V360 Q100 80 500 80 Q900 80 900 360 V620Z" fill="#142b3f" stroke="#547184" stroke-width="28"/><path d="M190 610 V365 Q190 160 500 160 Q810 160 810 365 V610Z" fill="#071a2b" stroke="#3d6076" stroke-width="14"/><path d="M1000 600 V360 Q1000 130 1300 130 Q1500 130 1560 340 V600Z" fill="#162d43"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#0a1421" opacity=".52"/>
+<g fill="#40576c" stroke="#9cacc1" stroke-width="4" stroke-opacity=".25"><path d="M250 620 L290 480 L420 480 L470 620Z"/><path d="M1120 620 L1160 450 L1290 450 L1340 620Z"/></g><g fill="none" stroke="#c6b9fa" stroke-width="3" opacity=".32"><ellipse cx="800" cy="330" rx="310" ry="95" transform="rotate(-20 800 330)"/><ellipse cx="800" cy="330" rx="220" ry="68" transform="rotate(24 800 330)"/></g>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 770 Q220 690 440 770 T850 760 T1250 750 T1600 780 L1600 900 L0 900Z" fill="#08111d"/><g fill="#66788a"><path d="M600 585 L670 500 L755 575 L710 650Z"/><path d="M840 470 L905 390 L975 475 L930 545Z"/><path d="M1050 620 L1110 550 L1180 620 L1130 680Z"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#e3dcff" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M820 0 L925 0 L620 710 L550 710Z" fill="url(#beam)"/>
+<path d="M995 0 L1078 0 L885 665 L835 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="980" cy="300" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="980" cy="300" r="34" fill="url(#glow)"/><circle cx="980" cy="300" r="8" fill="#fff"/>
+<circle cx="980" cy="300" r="19" stroke="#e3dcff" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M958 318 Q870 370 780 342 T655 378" stroke="#e3dcff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M958 318 Q870 370 780 342 T655 378" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
