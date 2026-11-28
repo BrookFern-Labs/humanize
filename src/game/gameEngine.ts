@@ -97,6 +97,8 @@ export function getObjectiveStatus(level:LevelDef,state:GameState) {
   const missing = state.switches.filter((value)=>!value).length
   if (missing) return level.mechanic==='echo' ? `Repeat the echo pattern · ${state.echoStep}/${level.switches.length}` : `Activate ${missing} more node${missing===1?'':'s'}`
   if (level.mechanic==='bridge'&&!state.bridgeActive) return 'Hold CHARGE to form the bridge'
+  if (['beam','deep-core','signal','finale'].includes(level.mechanic)&&!state.pulseComplete) return 'All nodes are aligned — send an Energy Pulse'
+  if (level.mechanic==='trail'&&state.echoStep<level.switches.length) return 'Follow the guide lights and pass through each trail ring'
   return 'The exit portal is open — reach it!'
 }
 
