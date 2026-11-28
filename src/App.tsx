@@ -193,33 +193,36 @@ export default function App(){
 
   const renderComicPanel=(block:StoryBlock,index:number)=>{
     const panelNumber=String(comicPage*comicPanelsPerPage+index+1).padStart(2,'0')
+    const artSrc=block.image??comicBackdrop
+    const artStyle={objectPosition:block.position??'center'} as const
+    const artwork=<img className="scene-image comic-panel-art" src={artSrc} alt={block.alt??''} loading="lazy" style={artStyle}/>
     if(block.type==='scene')return <figure className="comic-panel comic-art-panel" key={panelNumber}>
-      <SceneImage src={block.image} alt={block.alt} className="comic-panel-art"/>
+      {artwork}
       <span className="comic-panel-number">{panelNumber}</span>
       <figcaption className="comic-caption-stamp">{block.caption}</figcaption>
     </figure>
     if(block.type==='dialogue')return <article className={'comic-panel comic-dialogue-panel '+(block.tone==='thought'?'thought-panel':'speech-panel')} key={panelNumber}>
-      <SceneImage src={comicBackdrop} alt="" className="comic-panel-art" />
+      {artwork}
       <span className="comic-panel-number">{panelNumber}</span>
-      <div className="comic-character-mark" aria-hidden="true">{block.speaker==='THE TRAVELLER'?'✦':'◉'}</div>
+      <div className="comic-character-mark" aria-hidden="true">{block.speaker.includes('LIGHT')?'✦':block.speaker.includes('TRAVELLER')||block.speaker==='MARA'?'◉':'◇'}</div>
       <div className="comic-speech-bubble">
         <span>{block.speaker}</span>
         <p>{block.text}</p>
       </div>
     </article>
     if(block.type==='caption')return <article className="comic-panel comic-transition-panel" key={panelNumber}>
+      {artwork}
       <span className="comic-panel-number">{panelNumber}</span>
       <p>{block.text}</p>
       <span className="comic-speed-lines" aria-hidden="true"/>
     </article>
     return <article className="comic-panel comic-narration-panel" key={panelNumber}>
-      <SceneImage src={comicBackdrop} alt="" className="comic-panel-art" />
+      {artwork}
       <span className="comic-panel-number">{panelNumber}</span>
       <div className="comic-narration-box">
         <span>NARRATION</span>
         <p>{block.text}</p>
       </div>
-
     </article>
   }
 
