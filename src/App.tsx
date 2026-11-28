@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ParticleCanvas from './components/ParticleCanvas'
 import RelaxCanvas, { type RelaxExperience } from './components/RelaxCanvas'
 import GameCanvas from './components/GameCanvas'
@@ -30,6 +30,7 @@ function cosmeticName(id:string){
 export default function App(){
   const [screen,setScreen]=useState<Screen>('home')
   const [selectedExperience,setSelectedExperience]=useState<RelaxExperience>('particle-pop')
+  const [breathing,setBreathing]=useState(false)
   const [density,setDensity]=useState(1)
   const [ambientOn,setAmbientOn]=useState(false)
   const [effectsOn,setEffectsOn]=useState(true)
@@ -48,6 +49,7 @@ export default function App(){
   const playingLevel=playingLevelId?getLevel(playingLevelId)??null:null
   const selectedRelax=useMemo(()=>experiences.find((item)=>item.id===selectedExperience)??experiences[0],[selectedExperience])
   const totalStars=Object.values(progress.levelStars).reduce((sum,value)=>sum+value,0)
+  useEffect(()=>{if(!breathing)return;const timer=window.setTimeout(()=>setBreathing(false),12000);return()=>window.clearTimeout(timer)},[breathing])
   const completedCount=progress.completedLevels.length
 
   const worldUnlocked=(worldIndex:number)=>{
@@ -67,6 +69,14 @@ export default function App(){
     setScreen('adventure')
     setSelectedWorldId(null)
     setSelectedLevelId(null)
+    setPlayingLevelId(null)
+    setRewards(null)
+  }
+  const continueJourney=()=>{
+    const next=LEVELS.find((level)=>levelUnlocked(level)&&!progress.completedLevels.includes(level.id))??LEVELS[LEVELS.length-1]
+    setScreen('adventure')
+    setSelectedWorldId(next.worldId)
+    setSelectedLevelId(next.id)
     setPlayingLevelId(null)
     setRewards(null)
   }
@@ -154,7 +164,7 @@ export default function App(){
           <h1>Every light<br/>has a <em>way home.</em></h1>
           <p className="hero-lede">A universe has fallen apart. A little particle wakes up in the quiet and begins the journey to bring it back together.</p>
           <div className="hero-actions">
-            <button className="button button-primary" onClick={openAdventure}>Continue the story <span>↗</span></button>
+            <button className="button button-primary" onClick={continueJourney}>Continue the story <span>↗</span></button>
             <button className="button button-quiet" onClick={()=>setScreen('relax')}>Enter a quiet space <span>→</span></button>
           </div>
           <div className="journey-summary"><span><b>{completedCount}</b><small> / 20 levels</small></span><span className="journey-summary-divider"/><span><b>{totalStars}</b><small> light fragments</small></span><span className="journey-summary-divider"/><span><b>{progress.unlockedCosmetics.length}</b><small> particle styles</small></span></div>
@@ -179,9 +189,9 @@ export default function App(){
         ))}
       </div>
       <div className={'relax-play-space relax-'+selectedExperience}>
-        <div className="relax-play-heading"><div><span className="relax-current-symbol">{selectedRelax.icon}</span><div><h3>{selectedRelax.name}</h3><p>{selectedRelax.detail}</p></div></div><div className="relax-toolbar"><label>PARTICLES <input aria-label="Particle density" type="range" min="0.45" max="1.65" step="0.1" value={density} onChange={(event)=>setDensity(Number(event.target.value))}/></label><button className="small-outline-button" onClick={saveCreation}>↓ Save image</button></div></div>
-        <div className="relax-canvas-frame"><RelaxCanvas experience={selectedExperience} density={density} onCanvasReady={(canvas)=>{relaxCanvasRef.current=canvas}}/><span className="relax-canvas-hint">{selectedRelax.interaction.toUpperCase()} TO INTERACT</span></div>
-        <div className="relax-play-footer"><span>✧ A MOMENT THAT BELONGS TO YOU</span><button className="text-link" onClick={()=>setSelectedExperience('particle-pop')}>Restore default ↻</button></div>
+        <div className="relax-play-heading"><div><span className="relax-current-symbol">{selectedRelax.icon}</span><div><h3>{selectedRelax.name}</h3><p>{selectedRelax.detail}</p></div></div><div className="relax-toolbar"><label>PARTICLES <input aria-label="Particle density" type="range" min="0.45" max="1.65" step="0.1" value={density} onChange={(event)=>setDensity(Number(event.target.value))}/></label><button className="small-outline-button" onClick={()=>setBreathing((value)=>!value)}>{breathing?'Stop breathing':'Breathing cycle'}</button><button className="small-outline-button" onClick={saveCreation}>↓ Save image</button></div></div>
+        <div className="relax-canvas-frame"><RelaxCanvas experience={selectedExperience} density={density} onCanvasReady={(canvas)=>{relaxCanvasRef.current=canvas}}/><span className="relax-canvas-hint">{selectedRelax.interaction.toUpperCase()} TO INTERACT</span>{breathing&&<div className="relax-breath-overlay"><div className="relax-breath-orb"><span>inhale</span><b>exhale</b></div><small>FOLLOW THE LIGHT · 12 SECONDS</small></div>}</div>
+        <div className="relax-play-footer"><span>✧ A MOMENT THAT BELONGS TO YOU</span><button className="text-link" onClick={()=>{setSelectedExperience('particle-pop');setDensity(1);setBreathing(false)}}>Restore default ↻</button></div>
       </div>
     </section>}
 
@@ -214,14 +224,14 @@ export default function App(){
           <div className="movement-controls">{controlButton('left','LEFT','←')}{controlButton('right','RIGHT','→')}</div>
           <div className="action-controls">
             {controlButton('action','ACTION','◎','control-action')}
-            {playingLevel.ability==='pulse'&&controlButton('pulse','PULSE','✧','control-ability')}
-            {playingLevel.ability==='attraction'&&controlButton('charge','CHARGE','◉','control-ability')}
-            {playingLevel.ability==='gravity'&&controlButton('gravity','GRAVITY','↕','control-ability')}
-            {playingLevel.ability==='shield'&&controlButton('shield','SHIELD','◇','control-ability')}
+            {(playingLevel.ability==='pulse'||playingLevel.ability==='multi')&&controlButton('pulse','PULSE','✧','control-ability')}
+            {(playingLevel.ability==='attraction'||playingLevel.ability==='multi')&&controlButton('charge','CHARGE','◉','control-ability')}
+            {(playingLevel.ability==='gravity'||playingLevel.ability==='multi')&&controlButton('gravity','GRAVITY','↕','control-ability')}
+            {(playingLevel.ability==='shield'||playingLevel.ability==='multi')&&controlButton('shield','SHIELD','◇','control-ability')}
             {controlButton('jump','JUMP','↑','control-jump')}
           </div>
         </div>
-        <div className="game-instruction-strip"><span>KEYBOARD: ← → / A D TO MOVE · SPACE TO JUMP · E TO ACTIVATE · Q TO CHARGE</span><span>TOUCH: USE THE CONTROLS ABOVE</span></div>
+        <div className="game-instruction-strip"><span>KEYBOARD: ← → MOVE · SPACE JUMP · E ACTION · P PULSE · Q CHARGE · G GRAVITY</span><span>TOUCH: USE THE CONTROLS ABOVE</span></div>
       </div>}
 
       {!playingLevel&&selectedWorld&&!selectedLevel&&<div className="world-detail">
