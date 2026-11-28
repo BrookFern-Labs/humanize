@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+<title id="title">Humanize — A world of play, stories and quiet</title><desc id="desc">A tiny light in a vast ancient world, with forgotten ruins, trees and distant paths.</desc>
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#061422"/><stop offset=".55" stop-color="#12384e"/><stop offset="1" stop-color="#071521"/></linearGradient>
+ <linearGradient id="stone" x1="0" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#657581"/><stop offset=".45" stop-color="#344958"/><stop offset="1" stop-color="#142938"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12384e"/><stop offset="1" stop-color="#071521"/></linearGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".22" stop-color="#c5f2ff" stop-opacity=".95"/><stop offset=".55" stop-color="#55bde5" stop-opacity=".3"/><stop offset="1" stop-color="#55bde5" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c5f2ff" stop-opacity=".02"/><stop offset=".7" stop-color="#c5f2ff" stop-opacity=".18"/><stop offset="1" stop-color="#c5f2ff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter><filter id="mist"><feGaussianBlur stdDeviation="9"/></filter>
+ <pattern id="grain" width="84" height="84" patternUnits="userSpaceOnUse"><circle cx="9" cy="12" r="1" fill="#fff" opacity=".12"/><circle cx="60" cy="32" r=".8" fill="#fff" opacity=".09"/><circle cx="28" cy="70" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1160" cy="300" rx="340" ry="245" fill="#55bde5" opacity=".11" filter="url(#soft)"/>
+<path d="M0 420 L130 280 L260 375 L385 210 L520 360 L680 235 L805 365 L960 220 L1080 350 L1240 180 L1390 350 L1600 220 L1600 700 L0 700Z" fill="#0b2639"/><path d="M0 500 L175 390 L285 460 L440 315 L570 445 L730 330 L850 460 L1040 310 L1180 435 L1360 290 L1600 420 L1600 720 L0 720Z" fill="#102e40"/>
+<path d="M0 570 Q170 500 340 560 T720 530 T1080 550 T1600 510 L1600 900 L0 900Z" fill="#071521" opacity=".52"/>
+<path d="M0 625 L180 555 L320 600 L410 490 L520 600 L680 535 L790 620 L930 510 L1100 590 L1260 500 L1400 590 L1600 510 L1600 820 L0 820Z" fill="#091f30"/><path d="M270 650 L390 565 L510 645 L620 565 L720 655" stroke="#527082" stroke-width="13" fill="none"/><path d="M1020 0 L1120 0 L880 690 L810 690Z" fill="#9be9ff" opacity=".08"/>
+<path d="M0 690 Q220 625 420 700 T820 660 T1240 690 T1600 640 L1600 900 L0 900Z" fill="url(#ground)"/>
+<path d="M0 760 L120 720 L245 755 L350 690 L470 770 L610 745 L730 800 L880 740 L1010 785 L1160 720 L1325 775 L1470 720 L1600 760 L1600 900 L0 900Z" fill="#06131f"/><path d="M55 800 Q160 760 270 805 M1180 810 Q1290 770 1430 815" stroke="#86b5c7" stroke-width="8" opacity=".3" fill="none"/><g fill="#244c4a"><path d="M100 790 q-45 -80 -12 -118 q40 29 12 118Z"/><path d="M160 810 q-5 -105 45 -138 q24 53 -45 138Z"/><path d="M1370 798 q-20 -90 22 -134 q40 38 -22 134Z"/></g>
+<path d="M0 800 Q210 720 430 790 T820 765 T1240 790 T1600 740" stroke="#c5f2ff" stroke-opacity=".17" stroke-width="3" fill="none"/>
+<path d="M1000 0 L1105 0 L800 710 L730 710Z" fill="url(#beam)"/>
+<path d="M1175 0 L1258 0 L1065 665 L1015 665Z" fill="url(#beam)" opacity=".55"/>
+<ellipse cx="1160" cy="300" rx="155" ry="155" fill="url(#glow)" opacity=".65"/>
+<circle cx="1160" cy="300" r="34" fill="url(#glow)"/>
+<circle cx="1160" cy="300" r="8" fill="#fff"/>
+<circle cx="1160" cy="300" r="19" stroke="#c5f2ff" stroke-width="2" fill="none" opacity=".85"/>
+<path d="M1138 318 Q1050 370 960 342 T835 378" stroke="#c5f2ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+<path d="M1138 318 Q1050 370 960 342 T835 378" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
+<rect width="1600" height="900" fill="url(#grain)" opacity=".4"/>
+</svg>
