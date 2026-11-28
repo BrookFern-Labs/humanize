@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Application, Container, Graphics } from 'pixi.js'
-import { calculateRewards, createGameState, getExitReady, getObjectiveStatus, stepGame, type GameInput, type GameState, VIEW_HEIGHT, VIEW_WIDTH } from '../game/gameEngine'
+import { calculateRewards, createGameState, getCurrentArea, getExitReady, getObjectiveStatus, getWorldWidth, stepGame, type GameInput, type GameState, VIEW_HEIGHT, VIEW_WIDTH } from '../game/gameEngine'
 import type { LevelDef } from '../game/levelCatalog'
 import { playEffect } from '../game/audio'
 
@@ -9,7 +9,7 @@ interface Props {
   input: GameInput
   paused: boolean
   soundEffects: boolean
-  onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean; objective:string }) => void
+  onUpdate: (state: { collected:number; deaths:number; energy:number; notice:string; exitReady:boolean; objective:string; areaName:string }) => void
   onComplete: (rewards:ReturnType<typeof calculateRewards>) => void
 }
 
@@ -32,6 +32,8 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
     let disposed=false
     let app:Application|undefined
     let updateClock=0
+    let viewportScale=1
+    let cameraX=0
     let actionLatch=false
     let pulseLatch=false
     let gravityLatch=false
@@ -48,8 +50,9 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
     window.addEventListener('keydown',keyDown)
     window.addEventListener('keyup',keyUp)
     const state:GameState=createGameState(level)
-    const dots:Dot[]=Array.from({length:150},(_,i)=>({
-      x:(i*127.13%997)/997*VIEW_WIDTH,
+    const worldWidth=getWorldWidth(level)
+    const dots:Dot[]=Array.from({length:Math.max(150,Math.round(worldWidth/VIEW_WIDTH*150))},(_,i)=>({
+      x:(i*127.13%997)/997*worldWidth,
       y:(i*71.37%991)/991*VIEW_HEIGHT,
       r:0.6+(i%5)*0.28,
       alpha:0.12+(i%7)*0.035,
@@ -84,9 +87,9 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
       app.stage.addChild(viewport)
 
       const resize=()=>{
-        const scale=Math.min(host.clientWidth/VIEW_WIDTH,host.clientHeight/VIEW_HEIGHT)
-        viewport.scale.set(scale)
-        viewport.position.set((host.clientWidth-VIEW_WIDTH*scale)/2,(host.clientHeight-VIEW_HEIGHT*scale)/2)
+        viewportScale=Math.min(host.clientWidth/VIEW_WIDTH,host.clientHeight/VIEW_HEIGHT)
+        viewport.scale.set(viewportScale)
+        viewport.position.set((host.clientWidth-VIEW_WIDTH*viewportScale)/2-cameraX*viewportScale,(host.clientHeight-VIEW_HEIGHT*viewportScale)/2)
       }
       const observer=new ResizeObserver(resize)
       observer.observe(host)
@@ -123,8 +126,12 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
 
       const draw=()=>{
         const t=state.elapsed
+        const maxCamera=Math.max(0,worldWidth-VIEW_WIDTH)
+        const targetCamera=Math.max(0,Math.min(maxCamera,state.player.x-VIEW_WIDTH*.42))
+        cameraX+=(targetCamera-cameraX)*.16
+        viewport.position.set((host.clientWidth-VIEW_WIDTH*viewportScale)/2-cameraX*viewportScale,(host.clientHeight-VIEW_HEIGHT*viewportScale)/2)
         backdrop.clear()
-        backdrop.rect(0,0,VIEW_WIDTH,VIEW_HEIGHT).fill({color:0x07111e,alpha:0.28})
+        backdrop.rect(0,0,worldWidth,VIEW_HEIGHT).fill({color:0x07111e,alpha:0.28})
         backdrop.circle(480,275,280).fill({color:levelTheme(level.worldId).glow,alpha:0.035})
         backdrop.circle(480,280,170).fill({color:levelTheme(level.worldId).accent,alpha:0.035})
         for(const dot of dots){
@@ -133,11 +140,33 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
         }
 
         environment.clear()
-        environment.rect(0,565,VIEW_WIDTH,35).fill({color:levelTheme(level.worldId).deep,alpha:0.98})
-        environment.rect(0,565,VIEW_WIDTH,2).fill({color:levelTheme(level.worldId).accent,alpha:0.5})
-        for(let i=0;i<12;i++){
+        environment.rect(0,565,worldWidth,35).fill({color:levelTheme(level.worldId).deep,alpha:0.98})
+        environment.rect(0,565,worldWidth,2).fill({color:levelTheme(level.worldId).accent,alpha:0.5})
+        for(let i=0;i<Math.ceil(worldWidth/86);i++){
           const x=i*86+Math.sin(t*.24+i)*8
           environment.moveTo(x,565).lineTo(x+25,VIEW_HEIGHT).stroke({color:levelTheme(level.worldId).accent,alpha:.08,width:1})
+        }
+        for(const [areaIndex,area] of (level.areas??[]).entries()){
+          const center=area.startX+480
+          const glow=levelTheme(level.worldId).glow
+          environment.roundRect(center-190,165,380,405,150).stroke({color:glow,alpha:.11,width:5})
+          environment.roundRect(center-160,190,320,375,130).stroke({color:levelTheme(level.worldId).accent,alpha:.16,width:2})
+          environment.rect(center-220,548,440,17).fill({color:levelTheme(level.worldId).platform,alpha:.28})
+          for(let column=0;column<5;column++){
+            const cx=area.startX+80+column*190
+            const columnHeight=135+(column%3)*48
+            environment.roundRect(cx,565-columnHeight,28,columnHeight,6).fill({color:levelTheme(level.worldId).platform,alpha:.18})
+            environment.roundRect(cx-6,565-columnHeight-5,40,8,4).fill({color:glow,alpha:.22})
+          }
+          environment.circle(center,252,areaIndex===3?72:56).stroke({color:glow,alpha:.12,width:2})
+          environment.circle(center,252,areaIndex===3?42:31).stroke({color:glow,alpha:.1,width:1})
+        }
+        for(const [gateIndex,gate] of (level.areaGates??[]).entries()){
+          const open=state.areaGates[gateIndex]
+          environment.rect(gate.x-7,210,14,355).fill({color:levelTheme(level.worldId).platform,alpha:open ? .06 : .32})
+          environment.rect(gate.x-3,210,6,355).fill({color:levelTheme(level.worldId).glow,alpha:open ? .08 : .32})
+          environment.arc(gate.x,290,42,Math.PI,Math.PI*2).stroke({color:levelTheme(level.worldId).glow,alpha:open ? .08 : .3,width:3})
+          environment.circle(gate.x-35,gate.y,open?21:17).stroke({color:open?0xd9ffe6:levelTheme(level.worldId).accent,alpha:.92,width:2})
         }
         if(level.mechanic==='beam'){
           const route=[{x:24,y:505},...level.switches,{x:level.exit.x,y:level.exit.y}]
@@ -147,8 +176,8 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
           if(state.pulseComplete)environment.circle(level.exit.x,level.exit.y,46).stroke({color:levelTheme(level.worldId).glow,alpha:.55,width:3})
         }
         if(level.current>0){
-          for(let i=0;i<3;i++){
-            const x=235+i*255
+          for(let i=0;i<Math.max(3,(level.areas?.length??1)*2);i++){
+            const x=(Math.floor(i/2)*(level.areas?960:0))+235+(i%2)*410
             const y=235+(i%2)*145
             environment.circle(x,y,130).stroke({color:levelTheme(level.worldId).accent,alpha:.11,width:1})
             environment.circle(x,y,90).stroke({color:levelTheme(level.worldId).accent,alpha:.08,width:1})
@@ -187,6 +216,13 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
         }
 
         switchGraphics.clear()
+        ;(level.areaGates??[]).forEach((gate,index)=>{
+          const open=state.areaGates[index]
+          const x=gate.x-35
+          switchGraphics.circle(x,gate.y,open?24:21).fill({color:levelTheme(level.worldId).accent,alpha:open ? .2 : .1})
+          switchGraphics.circle(x,gate.y,open?15:12).stroke({color:open?0xd9ffe6:levelTheme(level.worldId).glow,alpha:.92,width:2})
+          switchGraphics.moveTo(x-6,gate.y).lineTo(x+6,gate.y).stroke({color:0xffffff,alpha:open ? .9 : .55,width:2})
+        })
         level.switches.forEach((node,index)=>{
           const active=state.switches[index]
           switchGraphics.circle(node.x,node.y,active?20:17).fill({color:levelTheme(level.worldId).accent,alpha:active?.22:.08})
@@ -275,6 +311,7 @@ export default function GameCanvas({ level,input,paused,soundEffects,onUpdate,on
             notice:state.noticeTime>0?state.notice:'',
             exitReady:getExitReady(level,state),
             objective:getObjectiveStatus(level,state),
+            areaName:getCurrentArea(level,state.player.x)?.title??'',
           })
           updateClock=0
         }
