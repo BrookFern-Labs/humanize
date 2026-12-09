@@ -14,7 +14,7 @@ const RelaxCanvas=lazy(()=>import('./components/RelaxCanvas'))
 type Page = 'home'|'games'|'relax'|'collections'|'about'|'game-hub'|'worlds'|'levels'|'briefing'|'play'|'novel'|'trailer'|'relax-player'|'settings'
 type GameRewards = { completion:number; optional:number; challenge:number; total:number }
 const EMPTY_INPUT:GameInput={left:false,right:false,jump:false,charge:false,pulse:false,action:false,shield:false,gravity:false}
-const WORLD_ART:Record<string,string>={awakening:'/art/worlds/awakening.svg',forest:'/art/worlds/forest.svg',deep:'/art/worlds/deep.svg',beyond:'/art/worlds/beyond.svg'}
+const WORLD_ART:Record<string,string>={awakening:'/art/generated/awakening-world.webp',forest:'/art/worlds/forest.svg',deep:'/art/worlds/deep.svg',beyond:'/art/worlds/beyond.svg'}
 const WORLD_ACT:Record<string,string>={awakening:'Act I · Awakening',forest:'Act II · Forgotten Forest',deep:'Act III · The Deep',beyond:'Act IV · Beyond'}
 
 function SceneImage({src,alt,className=''}:{src:string;alt:string;className?:string}){return <img className={'scene-image '+className} src={src} alt={alt} loading="lazy"/>}
@@ -336,7 +336,49 @@ export default function App(){
 
     {page==='worlds'&&<main className="content-page adventure-page"><button className="back-crumb" onClick={()=>go('game-hub')}>← The Lost Light</button><section className="page-lead"><p className="eyebrow">THE LOST LIGHT · {completedCount}/40 LEVELS RESTORED</p><h1>Four worlds.<br/><em>One lost light.</em></h1><p>Follow the connection from the forgotten sanctuary to the edge of the universe.</p></section><div className="world-map-list">{WORLDS.map((world,index)=>{const levels=getLevelsForWorld(world.id);const done=levels.filter(level=>progress.completedLevels.includes(level.id)).length;const unlocked=worldUnlocked(index);return <button className={'world-map-row world-'+world.id+' '+(unlocked?'':'locked')} key={world.id} onClick={()=>unlocked&&openWorld(world.id)} disabled={!unlocked}><SceneImage src={WORLD_ART[world.id]} alt={world.name}/><div><span className="eyebrow">WORLD 0{index+1} · LEVELS {String(index*10+1).padStart(2,'0')}–{String((index+1)*10).padStart(2,'0')}</span><h2>{world.name}</h2><p>{world.description}</p><span className="world-progress">{done} / 10 restored</span></div><span className="world-entry">{unlocked?'EXPLORE ↗':'LOCKED'}</span></button>})}</div></main>}
 
-    {page==='levels'&&<main className={'content-page level-page world-page-'+selectedWorld.id}><button className="back-crumb" onClick={()=>go('worlds')}>← All worlds</button><section className={'world-banner world-'+selectedWorld.id} style={{backgroundImage:"linear-gradient(90deg,rgba(4,15,24,.9),rgba(4,15,24,.35)),url('"+WORLD_ART[selectedWorld.id]+"')"}}><span className="eyebrow">WORLD {String(currentWorldIndex+1).padStart(2,'0')}</span><h1>{selectedWorld.name}</h1><p>{selectedWorld.description}</p><span>10 LEVELS · {getLevelsForWorld(selectedWorld.id).filter(x=>progress.completedLevels.includes(x.id)).length} RESTORED</span></section><div className="level-map-heading"><div><p className="eyebrow">{WORLD_ACT[selectedWorld.id]}</p><h2>Follow the <em>path.</em></h2></div><span>FIRST PLAY · 5–9 MIN PER LEVEL</span></div><div className="level-map-grid">{worldLevels.map((level,index)=>{const unlocked=levelUnlocked(level);const done=progress.completedLevels.includes(level.id);const stars=progress.levelStars[level.id]??0;return <button key={level.id} disabled={!unlocked} className={'level-node world-'+selectedWorld.id+' '+(done?'completed':'')+(!unlocked?' locked':'')} onClick={()=>openLevel(level.id)}><div className="level-node-scene" style={{backgroundImage:"linear-gradient(0deg,rgba(5,16,25,.82),transparent),url('"+WORLD_ART[selectedWorld.id]+"')"}}><span>{String(index+1).padStart(2,'0')}</span><span>{done?'✓':unlocked?'↗':'⌑'}</span></div><b>{level.title}</b><small>{level.targetMinutes??6}–{(level.targetMinutes??6)+1} MIN · {level.difficulty?'DIFFICULTY '+level.difficulty:'EXPLORATION'}</small><Stars count={stars}/></button>})}</div></main>}
+    {page==='levels'&&<main className={'content-page level-page world-page-'+selectedWorld.id}>
+      <button className="back-crumb world-back-link" onClick={()=>go('worlds')}>← All worlds</button>
+      <section className={'world-banner world-'+selectedWorld.id} style={{backgroundImage:"linear-gradient(90deg,rgba(4,15,24,.82),rgba(4,15,24,.30) 55%,rgba(4,15,24,.08)),linear-gradient(0deg,rgba(4,15,24,.74),transparent 42%),url('"+WORLD_ART[selectedWorld.id]+"')"}}>
+        <div className="world-banner-topline"><span>WORLD {String(currentWorldIndex+1).padStart(2,'0')}</span><span>{WORLD_ACT[selectedWorld.id].toUpperCase()}</span><span>THE LOST LIGHT · ADVENTURE</span></div>
+        <div className="world-banner-copy">
+          <p className="eyebrow">A NEW CHAPTER BEGINS</p>
+          <h1>{selectedWorld.name}</h1>
+          <p>{selectedWorld.description}</p>
+          <div className="world-banner-stats">
+            <span><b>10</b> LEVELS</span>
+            <span><b>{getLevelsForWorld(selectedWorld.id).filter(x=>progress.completedLevels.includes(x.id)).length}</b> RESTORED</span>
+            <span><b>{Math.round(getLevelsForWorld(selectedWorld.id).filter(x=>progress.completedLevels.includes(x.id)).length/10*100)}%</b> EXPLORED</span>
+          </div>
+          <button className="world-banner-continue" onClick={()=>openLevel((worldLevels.find(level=>levelUnlocked(level))??worldLevels[0]).id)}>CONTINUE JOURNEY <span>→</span></button>
+        </div>
+        <div className="world-banner-emblem" aria-hidden="true"><span>✧</span><i>THE<br/>FIRST<br/>LIGHT</i></div>
+      </section>
+      <div className="level-map-heading world-level-heading">
+        <div><p className="eyebrow">{WORLD_ACT[selectedWorld.id]} · TEN CHAPTERS</p><h2>Choose your <em>path.</em></h2></div>
+        <span>FIRST PLAY · 5–9 MIN PER LEVEL</span>
+      </div>
+      <div className="level-map-grid">{worldLevels.map((level,index)=>{
+        const unlocked=levelUnlocked(level);
+        const done=progress.completedLevels.includes(level.id);
+        const stars=progress.levelStars[level.id]??0;
+        const col=index%4;
+        const row=Math.floor(index/4);
+        const artStyle=selectedWorld.id==='awakening'
+          ? {backgroundImage:"linear-gradient(0deg,rgba(3,13,22,.78),rgba(3,13,22,.02) 72%),url('/art/generated/awakening-levels.webp')",backgroundSize:"100% 100%,400% 300%",backgroundPosition:"center,"+(col*100/3)+"% "+(row*50)+"%"}
+          : {backgroundImage:"linear-gradient(0deg,rgba(3,13,22,.8),transparent 72%),url('"+WORLD_ART[selectedWorld.id]+"')",backgroundSize:"cover",backgroundPosition:"center"};
+        return <button key={level.id} disabled={!unlocked} className={'level-node world-'+selectedWorld.id+' '+(done?'completed':'')+(!unlocked?' locked':'')} onClick={()=>openLevel(level.id)}>
+          <div className="level-node-scene" style={artStyle}>
+            <span className="level-node-index">{String(index+1).padStart(2,'0')}</span>
+            <span className="level-node-status">{done?'✓':unlocked?'↗':'⌑'}</span>
+            <div className="level-node-scene-title"><small>CHAPTER {String(index+1).padStart(2,'0')}</small><b>{level.title}</b></div>
+          </div>
+          <div className="level-node-details">
+            <small>{level.targetMinutes??6}–{(level.targetMinutes??6)+1} MIN <i>·</i> {level.difficulty?'DIFFICULTY '+level.difficulty:'EXPLORATION'}</small>
+            <Stars count={stars}/>
+          </div>
+        </button>
+      })}</div>
+    </main>}
 
     {page==='briefing'&&<main className="content-page briefing-page"><button className="back-crumb" onClick={()=>go('levels')}>← Back to {selectedWorld.name}</button><section className={'briefing-hero world-'+selectedWorld.id} style={{backgroundImage:"linear-gradient(90deg,rgba(4,14,22,.92),rgba(4,14,22,.42)),url('"+WORLD_ART[selectedWorld.id]+"')"}}><span className="eyebrow">{WORLD_ACT[selectedWorld.id]} · LEVEL {String(selectedLevel.number).padStart(2,'0')}</span><h1>{selectedLevel.title}</h1><p>{selectedLevel.story}</p></section><div className="briefing-columns"><section><p className="eyebrow">THE OBJECTIVE</p><h2>{selectedLevel.objective}</h2><p>{selectedLevel.tutorial}</p></section><aside><span className="eyebrow">YOUR FIRST JOURNEY</span><b>{selectedLevel.targetMinutes??6}–{(selectedLevel.targetMinutes??6)+1} minutes</b><span className="difficulty">DIFFICULTY {selectedLevel.difficulty??2}/5</span><button className="button button-primary" onClick={()=>void startLevel()}>Enter level ↗</button></aside></div></main>}
 
